@@ -27,7 +27,7 @@ flowchart LR
     OS -. "privilege escalation" .-> GW["Central gateway and<br/>vehicle networks"]
 ```
 
-![OMSP](../../images/webbrowser.JPG)
+![Web browser of a car](../../images/webbrowser.JPG)
 
 Example of the Tesla web browser (Chromium).
 

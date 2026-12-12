@@ -12,10 +12,6 @@
 
 Human machine interfaces have traditionally been built with physical elements such as levers, pedals, switches and buttons. Initially they performed mechanical or simple electrical actions, such as moving a window or turning on a light. Today most of them are sensors, and pressing a control sends a request to a control unit, which decides whether to execute it. This is known as drive by wire. The accelerator pedal has been electronic for decades (throttle by wire), the gear selector of most automatic and electric cars is a joystick or a set of buttons (shift by wire), the parking brake is an electric switch, and the start button only asks the vehicle to power up. Brake by wire systems decouple the pedal from the hydraulic circuit to blend regenerative and friction braking, and steer by wire systems, already in production, replace the mechanical link between the steering wheel and the wheels with redundant sensors, controllers and actuators. In trains, the master controller that combines traction and braking, the vigilance device, the door controls and many cab switches also work through the Train Control and Management System.
 
-![OMSP](../../images/train335.jpg)
-
-Driver's desk of a train. Image from trenvista.net.
-
 The way the signal travels depends on the control. Safety relevant analogue controls such as pedals use two redundant sensors with different characteristics wired directly to the responsible controller, which compares them. Steering wheel buttons usually reach a steering column module over LIN, which forwards them on CAN. The gear selector and the parking brake switch send messages over CAN or CAN FD protected with AUTOSAR end to end (E2E) counters and CRCs, which detect random faults but not attacks, because anyone can compute them. Only AUTOSAR SecOC, or an equivalent message authentication, proves that a message really comes from the control. The receiving unit then combines the request with other signals, for example it only leaves park if the brake pedal is pressed and the vehicle is stationary.
 
 The figure shows the typical paths of control signals.

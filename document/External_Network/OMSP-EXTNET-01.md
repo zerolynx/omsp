@@ -34,10 +34,6 @@ flowchart LR
 
 This connectivity makes vehicles that used to be isolated reachable from the network, which increases their attack surface. Public research has shown remote compromise of vehicles through the telematics unit and the cellular network, from services exposed on the operator network to vulnerabilities in the modem software.
 
-![OMSP](../../images/carmodem.PNG)
-
-Example of a car modem. Image from volvocars.com.
-
 ## Threats
 
 * Remote access to services of the TCU or the head unit that are reachable from the operator network or from other devices in the same APN.

@@ -12,11 +12,11 @@
 
 The Controller Area Network (CAN) is the most common communication system inside vehicles, used by the control units (ECUs) that operate the engine or motors, brakes, steering, body and comfort functions. It was developed by Bosch in the 1980s and is standardized in ISO 11898. CAN is a two wire differential bus in which every node can transmit (multi master) and every node receives every frame (broadcast). When several nodes transmit at the same time, the frame with the lowest identifier wins the arbitration without being destroyed, so the identifier describes both the content and the priority of the message, but not who sent it or who must receive it. Classic CAN, now called CAN CC, carries up to 8 bytes at up to 1 Mbit/s. CAN FD raises the payload to 64 bytes and switches to a faster data phase (typically 2 to 5 Mbit/s), and CAN XL, included in ISO 11898-1:2024, carries up to 2048 bytes at more than 10 Mbit/s and can transport Ethernet frames. Vehicles also use LIN for low cost sensors and actuators and, in some chassis systems, FlexRay. Trains use CAN based networks such as CANopen in subsystems like doors, HVAC and brakes.
 
-![OMSP](../../images/canbus.png)
+![CAN bus topology](../../images/can-bus.svg)
 
 The frame of classic CAN contains the identifier, the control field with the data length, the data, a CRC and the acknowledgement slot.
 
-![OMSP](../../images/canframe.png)
+![Classic CAN frame](../../images/can-frame.svg)
 
 By design, CAN has several weaknesses from a security point of view.
 
@@ -226,7 +226,7 @@ Identify the LIN clusters and the functions they control (door locks, window and
 * [ICSim](https://github.com/zombieCraig/ICSim), an instrument cluster simulator to practise on a virtual CAN bus.
 * [ELM327](https://en.wikipedia.org/wiki/ELM327), a microcontroller that translates the OBD interface, used by many cheap diagnostic adapters. It is limited for security testing, but useful for basic OBD queries.
 
-![OMSP](../../images/ELM327.png)
+![Diagnostic adapters based on the ELM327](../../images/ELM327.jpg)
 
 ## References
 

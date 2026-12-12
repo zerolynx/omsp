@@ -36,10 +36,6 @@ sequenceDiagram
     CSMS->>EMSP: Charge detail record for billing
 ```
 
-![OMSP](../../images/evbox.jpg)
-
-Image from evbox.com.
-
 ## Threats
 
 * Cloning or emulation of a customer card to charge at the customer's expense.

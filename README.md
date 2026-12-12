@@ -4,7 +4,7 @@
 [![Contributions Welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat)](https://github.com/zerolynx/omsp/issues)
 
 
-![OMSP](./images/omsp.png)
+![OMSP logo](./images/omsp.png)
 
 ## Abstract
 
@@ -42,7 +42,7 @@ Vehicles can be attacked through different interfaces and in different states. T
 
 Based on this chain, OMSP defines control categories, divided into technical controls that bring together the tests that can be run on each of these vehicles. Every control states the targets, attack vectors and vehicle states it applies to.
 
-![CMAC](./images/cmac.png)
+![Cyber Mobility Attack Chain](./images/cmac.png)
 
 The Cyber Mobility Attack Chain is complemented with categories that do not affect the vehicle directly but are relevant to its security, such as the environments where on board software is developed and tested, and the electric charging infrastructure.
 

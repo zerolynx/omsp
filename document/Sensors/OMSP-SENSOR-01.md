@@ -16,10 +16,6 @@ The sensors sleep while the vehicle is parked, transmit about once per minute wh
 
 A poor implementation can be used to show a false flat tire, which could lead the driver to stop in a dangerous place, or to hide a real loss of pressure. The fixed identifiers of the sensors can be received tens of metres away, through walls and other vehicles, and used to track a vehicle. A field study published in 2026 collected millions of TPMS messages from more than 20,000 vehicles with low cost receivers.
 
-![OMSP](../../images/tpms.jpg)
-
-Image from tirereview.com.
-
 The figure shows the main elements of a direct TPMS.
 
 ```mermaid

@@ -29,7 +29,7 @@ flowchart LR
 
 Whether the user chooses the applications or not, each of them increases the attack surface. Public competitions such as Pwn2Own Automotive have shown dozens of exploitable vulnerabilities in head units in a single event. All applications must be well designed, run inside a sandbox that prevents them from reaching the vehicle's core, and not allow the user to bypass the security measures of the system.
 
-![OMSP](../../images/applications.png)
+![Escape from a video application to the web browser](../../images/applications.jpg)
 
 Example of escaping to a web browser (2) from a video application (1).
 

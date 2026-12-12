@@ -12,10 +12,6 @@
 
 Centralized architectures replace dozens of ECUs with one or a few high performance computers that run the vehicle functions as software, an approach often called the software defined vehicle. Zonal controllers in each area of the vehicle connect the local sensors and actuators and distribute power, and they are linked to the central computers through an automotive Ethernet backbone (see [OMSP-INTNET-07](../Internal_Network/OMSP-INTNET-07.md)). This reduces wiring and lets manufacturers update many functions over the air. Tesla pioneered the approach, and most manufacturers are now moving to central computers and zonal architectures. For example, the main computer of Tesla vehicles from 2019 (known as Hardware 3 or FSD Computer) runs Linux, includes two custom chips for neural network processing, and shares the vehicle with a separate infotainment computer.
 
-![OMSP](../../images/TeslaCore.png "")
-
-Image from asia.nikkei.com.
-
 A central computer is usually a system on chip with several groups of processor cores, graphics and neural network accelerators, and often a safety island, a separate lockstep core that runs the functions with the highest safety integrity. Workloads of different criticality share the hardware. A cockpit computer can run Android Automotive OS for infotainment and Linux or QNX for the instrument cluster in separate virtual machines on a type 1 hypervisor, while a driver assistance computer runs Linux or QNX with the AUTOSAR Adaptive Platform next to AUTOSAR Classic on the safety island. Shared devices such as the graphics processor, displays, storage and network are offered to the virtual machines through virtual devices, and an IOMMU limits what each one can reach by direct memory access. A trusted execution environment or a hardware security module keeps the keys.
 
 The figure shows a typical central computer and its workloads.

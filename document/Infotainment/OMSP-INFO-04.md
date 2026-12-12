@@ -16,7 +16,7 @@ Each screen is meant to fulfil a specific function. Since any input of the vehic
 
 The vehicle functions that can be operated from the screen, and hidden service menus, are covered in [OMSP-IFACE-02](../Driving_Interface/OMSP-IFACE-02.md), escapes from applications in [OMSP-INFO-01](./OMSP-INFO-01.md), and unexpected USB device classes in [OMSP-BUSLOGIC-01](../Business_Logic/OMSP-BUSLOGIC-01.md).
 
-![OMSP](../../images/screen.jpg)
+![Screen of a train starting its operating system](../../images/screen.jpg)
 
 Example of a train screen.
 

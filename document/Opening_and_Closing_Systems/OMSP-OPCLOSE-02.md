@@ -40,11 +40,9 @@ sequenceDiagram
 
 In a relay attack, one device is placed near the key (for example, near the front door of the owner's house) and another near the vehicle, and the signals are forwarded between them so that the vehicle believes the key is close.
 
-![OMSP](../../images/relaystationattack.png)
+![Relay attack on passive keyless entry](../../images/relaystationattack.png)
 
-The following video, published by West Midlands Police, shows a real theft using this technique.
-
-[![Example](../../images/relaystationattackexample.png)](https://www.youtube.com/watch?v=8pffcngJJq0)
+A [video published by West Midlands Police in 2017](https://www.youtube.com/watch?v=8pffcngJJq0) shows a real theft using this technique.
 
 ## Threats
 

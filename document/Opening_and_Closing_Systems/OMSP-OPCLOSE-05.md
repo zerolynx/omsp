@@ -16,7 +16,7 @@ The command travels from the application to the manufacturer or operator back en
 
 In practice the weakest step is often the back end. Between 2023 and 2025, researchers showed that authorization flaws in manufacturer services, dealer portals and administration panels allowed vehicles of several brands to be located, unlocked and started remotely knowing only the vehicle identification number or the licence plate. Ownership changes are another weak point, because a previous owner or driver may keep remote access after the vehicle has been sold. This control is closely related to [OMSP-EXTNET-02](../External_Network/OMSP-EXTNET-02.md), [OMSP-EXTNET-04](../External_Network/OMSP-EXTNET-04.md) and [OMSP-SHARE-02](../Car_Sharing_Systems/OMSP-SHARE-02.md).
 
-![OMSP](../../images/opcloseteslaapp.png)
+![Remote controls in the mobile application of a car](../../images/opcloseteslaapp.png)
 
 The figure shows the usual path of a remote unlock command.
 

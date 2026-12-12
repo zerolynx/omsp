@@ -18,6 +18,7 @@ OMSP numbers its versions in the same way as other open testing guides. Minor ve
 * Threats, test objectives and remediation extended in many controls with the results of the research.
 * Diagrams updated with the new test cases and controls.
 * The coverage chart and the table of contents show the number of case studies.
+* Images reviewed. Photographs taken from third party websites, which were outdated or not covered by the licence of the project, and images that were no longer used have been removed. The CAN diagrams are now vector figures, the NMEA image is now a text example, the remaining photographs are lighter and every image has a description.
 
 ### Fixed
 

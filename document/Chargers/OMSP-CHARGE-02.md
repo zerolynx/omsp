@@ -41,8 +41,6 @@ flowchart LR
     EMS["Site energy manager<br/>Modbus, EEBus or OCPP"] --> MAIN
 ```
 
-![OMSP](../../images/charger.png)
-
 ## Threats
 
 * Remote takeover of the charging point through an exposed service, a vulnerable OCPP client or an insecure update, and its use as a foothold in the operator network.

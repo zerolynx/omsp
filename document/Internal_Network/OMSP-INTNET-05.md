@@ -12,7 +12,7 @@
 
 Like any computer network, vehicle networks need switching and routing devices to connect their elements (control units, sensors, actuators, displays). In trains these devices are very similar to those of an industrial IT network. The Train Communication Network defined in IEC 61375 uses an Ethernet Train Backbone (ETB) that links the consists of the train through Ethernet train backbone nodes (ETBN), and an Ethernet Consist Network (ECN) of managed industrial switches inside each consist, while older fleets use the Wire Train Bus (WTB) and the Multifunction Vehicle Bus (MVB). The same switches often carry the Train Control and Management System (TCMS), CCTV, passenger information and passenger Wi-Fi in separate VLANs, and a mobile communication gateway connects the train to the ground. These switches have management interfaces (web, SSH, SNMP, serial console) and use rugged M12 connectors instead of RJ45, so adapters are needed to connect to them.
 
-![OMSP](../../images/cartrainports.png)
+![Network ports of a car and a train](../../images/cartrainports.jpg)
 
 In cars, the network electronics are usually integrated in control units. Automotive Ethernet switch chips sit inside the central gateway, the zonal controllers and the central computers, and are configured by the microcontroller of the unit at start up, with static tables for ports, VLANs, MAC addresses and traffic classes, and sometimes per stream filtering and policing (IEEE 802.1Qci). CAN gateways and zonal controllers route signals between buses. They rarely have a web interface, but development builds can leave serial consoles, switch management over SPI or MDIO, port mirroring or a management processor with SSH or Telnet enabled.
 

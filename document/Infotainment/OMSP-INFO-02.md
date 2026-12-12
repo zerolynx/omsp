@@ -29,10 +29,6 @@ flowchart LR
     IVI -- "navigation data through<br/>hypervisor separation" --> CL
 ```
 
-![OMSP](../../images/drivinginfo.jpg)
-
-Driver's display of a Spanish high speed train (AVE Series 103). Image from a YouTube video.
-
 ## Threats
 
 * Wrong speed, speed limit or signalling information shown to the driver.

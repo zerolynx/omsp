@@ -30,10 +30,6 @@ flowchart LR
     NET -- "TLS with certificate validation" --> BE["Update and data services"]
 ```
 
-![OMSP](../../images/wireless.png)
-
-Example of the Wi-Fi settings of a Tesla.
-
 ## Threats
 
 * Impersonation of a known network to intercept or manipulate the traffic of the vehicle.

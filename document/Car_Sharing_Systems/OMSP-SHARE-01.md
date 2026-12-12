@@ -35,10 +35,6 @@ sequenceDiagram
     K->>P: Position, mileage, fuel or battery level and key status
 ```
 
-![OMSP](../../images/mk3edr.jpg)
-
-Example of a fleet tracking unit. Image from ebay.ie.
-
 ## Threats
 
 * Opening or starting the vehicle outside a valid rental through the Bluetooth channel, a cloned card, the physical key or the vehicle network.

@@ -18,10 +18,6 @@ Thieves also bypass locks without touching them. In CAN injection thefts, the at
 
 In trains, mechanical locks protect cabs, electrical cabinets, service doors and the local controls of passenger doors. Many of them use standard keys (such as square or triangular keys) shared by a whole fleet or even by several operators, and these keys can be bought easily.
 
-![OMSP](../../images/lockpicking.jpg)
-
-Image from autolockswork.co.uk.
-
 ## Threats
 
 * Opening of the vehicle, the boot, the bonnet or a train cab with picking or decoding tools, without leaving visible damage.

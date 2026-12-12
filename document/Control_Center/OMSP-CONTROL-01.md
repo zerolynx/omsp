@@ -12,10 +12,6 @@
 
 In a distributed architecture, the functions of the vehicle are spread across many specialized control units (ECUs), often several dozen and more than a hundred in premium models, grouped by domain (powertrain, chassis, body, driver assistance, infotainment) and connected through CAN, CAN FD, LIN, FlexRay and automotive Ethernet to a central gateway. Most of these units are built around a microcontroller that runs AUTOSAR Classic or bare metal firmware with a real time operating system, written in languages such as C. They have no users, shells or network services, and they are reached through the buses and the diagnostic protocols covered in [OMSP-INTNET](../Internal_Network/README.md). A few units run full operating systems with IP networking, user accounts and processes, such as the infotainment head unit (Linux, Android Automotive OS or QNX), the telematics control unit, sometimes the gateway, and the driver assistance controllers. Car sharing kits are covered in [OMSP-SHARE](../Car_Sharing_Systems/README.md).
 
-![OMSP](../../images/ecu.jpeg "")
-
-Example of an ECU from the VAG group.
-
 Trains follow the same pattern at a larger scale. The Train Control and Management System (TCMS) runs on vehicle control units, door and brake controllers, traction controllers and auxiliary systems, on Linux, Windows or real time operating systems, together with the driver's displays, the on board signalling computer (for example the European Vital Computer of ETCS), event recorders and maintenance computers, all connected through the train communication network.
 
 The units with full operating systems are usually the ones with external interfaces (cellular, Wi-Fi, Bluetooth, USB), and they are the first step of most published remote attacks. In the 2015 research on the Jeep Cherokee, the researchers reached a service of the head unit over the cellular network, then reprogrammed the CAN controller of the same unit to send arbitrary messages to the vehicle buses. The figure shows this lateral movement chain and the test cases that verify each step.

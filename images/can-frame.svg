@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="380" viewBox="0 0 1100 380" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Classic CAN frame</title>
+  <rect width="1100" height="380" fill="#ffffff"/>
+  <text x="30" y="42" font-size="24" font-weight="700" fill="#1d273f">Classic CAN frame in base format</text>
+  <text x="30" y="66" font-size="14" fill="#4a5568">Length of each field in bits. Stuff bits are not shown.</text>
+
+  <!-- Group labels -->
+  <g font-size="13" font-weight="700" fill="#1e71b8" text-anchor="middle">
+    <text x="175" y="98">Arbitration</text>
+    <text x="355" y="98">Control</text>
+    <text x="560" y="98">Data</text>
+    <text x="790" y="98">CRC</text>
+    <text x="930" y="98">ACK</text>
+    <text x="1020" y="98">End of frame</text>
+  </g>
+  <g stroke="#1e71b8" stroke-width="1.5" fill="none">
+    <path d="M72 112 V104 H278 V112"/>
+    <path d="M282 112 V104 H428 V112"/>
+    <path d="M432 112 V104 H688 V112"/>
+    <path d="M692 112 V104 H888 V112"/>
+    <path d="M892 112 V104 H968 V112"/>
+    <path d="M972 112 V104 H1068 V112"/>
+  </g>
+
+  <!-- Fields -->
+  <g stroke="#ffffff" stroke-width="2">
+    <rect x="30" y="116" width="40" height="52" fill="#d9dee5"/>
+    <rect x="70" y="116" width="170" height="52" fill="#1e71b8"/>
+    <rect x="240" y="116" width="40" height="52" fill="#1e71b8"/>
+    <rect x="280" y="116" width="40" height="52" fill="#8fbce6"/>
+    <rect x="320" y="116" width="40" height="52" fill="#8fbce6"/>
+    <rect x="360" y="116" width="70" height="52" fill="#8fbce6"/>
+    <rect x="430" y="116" width="260" height="52" fill="#1d273f"/>
+    <rect x="690" y="116" width="160" height="52" fill="#cfe2f4"/>
+    <rect x="850" y="116" width="40" height="52" fill="#cfe2f4"/>
+    <rect x="890" y="116" width="40" height="52" fill="#eaf2fa"/>
+    <rect x="930" y="116" width="40" height="52" fill="#eaf2fa"/>
+    <rect x="970" y="116" width="100" height="52" fill="#d9dee5"/>
+  </g>
+  <g font-size="13" text-anchor="middle" font-weight="700">
+    <text x="50" y="138" fill="#1d273f">SOF</text>
+    <text x="155" y="138" fill="#ffffff">Identifier</text>
+    <text x="260" y="138" fill="#ffffff">RTR</text>
+    <text x="300" y="138" fill="#1d273f">IDE</text>
+    <text x="340" y="138" fill="#1d273f">r0</text>
+    <text x="395" y="138" fill="#1d273f">DLC</text>
+    <text x="560" y="138" fill="#ffffff">Data</text>
+    <text x="770" y="138" fill="#1d273f">CRC</text>
+    <text x="870" y="138" fill="#1d273f">DEL</text>
+    <text x="910" y="138" fill="#1d273f">ACK</text>
+    <text x="950" y="138" fill="#1d273f">DEL</text>
+    <text x="1020" y="138" fill="#1d273f">EOF</text>
+  </g>
+  <g font-size="12" text-anchor="middle">
+    <text x="50" y="158" fill="#1d273f">1</text>
+    <text x="155" y="158" fill="#ffffff">11</text>
+    <text x="260" y="158" fill="#ffffff">1</text>
+    <text x="300" y="158" fill="#1d273f">1</text>
+    <text x="340" y="158" fill="#1d273f">1</text>
+    <text x="395" y="158" fill="#1d273f">4</text>
+    <text x="560" y="158" fill="#ffffff">0 to 64</text>
+    <text x="770" y="158" fill="#1d273f">15</text>
+    <text x="870" y="158" fill="#1d273f">1</text>
+    <text x="910" y="158" fill="#1d273f">1</text>
+    <text x="950" y="158" fill="#1d273f">1</text>
+    <text x="1020" y="158" fill="#1d273f">7</text>
+  </g>
+
+  <!-- Leaders -->
+  <g stroke="#1e71b8" stroke-width="1.5">
+    <line x1="155" y1="168" x2="155" y2="214"/>
+    <line x1="560" y1="168" x2="455" y2="214"/>
+    <line x1="770" y1="168" x2="735" y2="214"/>
+    <line x1="910" y1="168" x2="965" y2="214"/>
+  </g>
+
+  <!-- Security notes -->
+  <g font-size="13" fill="#1d273f">
+    <rect x="30" y="214" width="260" height="104" rx="8" fill="#eaf2fa" stroke="#1e71b8" stroke-width="1.5"/>
+    <text x="44" y="238" font-weight="700">No sender</text>
+    <text x="44" y="258">The identifier sets the message</text>
+    <text x="44" y="276">type and its priority. It does not</text>
+    <text x="44" y="294">say which node sent the frame.</text>
+
+    <rect x="310" y="214" width="290" height="104" rx="8" fill="#eaf2fa" stroke="#1e71b8" stroke-width="1.5"/>
+    <text x="324" y="238" font-weight="700">No authentication or encryption</text>
+    <text x="324" y="258">Up to 8 bytes sent in clear. With SecOC,</text>
+    <text x="324" y="276">part of the data carries a freshness</text>
+    <text x="324" y="294">value and a truncated MAC.</text>
+
+    <rect x="620" y="214" width="230" height="104" rx="8" fill="#eaf2fa" stroke="#1e71b8" stroke-width="1.5"/>
+    <text x="634" y="238" font-weight="700">Integrity against errors</text>
+    <text x="634" y="258">The CRC detects transmission</text>
+    <text x="634" y="276">errors, not changes made</text>
+    <text x="634" y="294">on purpose.</text>
+
+    <rect x="870" y="214" width="200" height="104" rx="8" fill="#eaf2fa" stroke="#1e71b8" stroke-width="1.5"/>
+    <text x="884" y="238" font-weight="700">Any receiver</text>
+    <text x="884" y="258">Any node that receives</text>
+    <text x="884" y="276">the frame correctly</text>
+    <text x="884" y="294">acknowledges it.</text>
+  </g>
+
+  <text x="30" y="352" font-size="13" fill="#4a5568">CAN FD keeps the same model with up to 64 bytes of data, and CAN XL adds the optional CANsec protection at the data link layer.</text>
+</svg>

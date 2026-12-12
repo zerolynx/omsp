@@ -16,7 +16,7 @@ NFC keys are usually cards, wearables or phones. A card has no battery. It is po
 
 Short range is a property of the antennas, not a security guarantee. The timing rules of ISO/IEC 14443 are loose enough for an exchange to be relayed over a long distance, and the reader in the door is outside the vehicle and connected to the body controller by a LIN or CAN link. What the vehicle allows after an NFC unlock also matters. In 2022 a researcher showed that a popular model kept a time window open after an NFC card unlock during which a new phone key could be enrolled from outside.
 
-![OMSP](../../images/teslakeycard.png)
+![Key card and its reader in a car](../../images/teslakeycard.png)
 
 The figure shows a typical card authentication at the door reader.
 

@@ -35,10 +35,6 @@ sequenceDiagram
 
 These functions make the manufacturer responsible for validating every request the application sends. A manipulated application, a stolen token or a direct call to the API could trigger actions on vehicles of other users, reveal their location, or keep a previous owner or a former partner in control of a vehicle long after they should have lost access.
 
-![OMSP](../../images/mobileApps.png)
-
-Examples of applications from Tesla, Mercedes and BMW. Image from play.google.com.
-
 ## Threats
 
 * Account takeover through weak authentication, leading to unlocking, starting or tracking the vehicle.

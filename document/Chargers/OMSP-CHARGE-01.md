@@ -36,7 +36,9 @@ sequenceDiagram
     CP-->>EV: Energy transfer until the vehicle or the user stops it
 ```
 
-![OMSP](../../images/carcharger.jpg)
+![Charging session shown on the screen of a car](../../images/carcharger.jpg)
+
+A fast charging session shown on the screen of a car, with the power delivered, the time remaining and the charging limit.
 
 ## Threats
 

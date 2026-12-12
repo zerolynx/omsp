@@ -25,7 +25,9 @@ flowchart LR
     CLOUD -- "Payment API" --> PSP["Payment provider"]
 ```
 
-![OMSP](../../images/charger_app.png)
+![Mobile application of a home charger](../../images/charger_app.png)
+
+Screens of the mobile application of a home charger, which shows the state of the charger, the energy delivered and the charging schedule, and connects to the charger through Bluetooth.
 
 ## Threats
 

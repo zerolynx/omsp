@@ -34,10 +34,6 @@ sequenceDiagram
 
 This control focuses on the vehicle functions that can be operated from the screen. The security of the screen as an infotainment platform is covered in [OMSP-INFO-04](../Infotainment/OMSP-INFO-04.md).
 
-![OMSP](../../images/touchscreen.jpg)
-
-Example of a car touchscreen. Image from welt.de.
-
 ## Threats
 
 * Change of safety relevant settings, such as disabling driver assistance, stability control or speed limiters, by an unauthorized person or by malware in the infotainment workload.

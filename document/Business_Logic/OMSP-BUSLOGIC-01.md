@@ -28,7 +28,9 @@ flowchart LR
     AUTH -- "no" --> REJ
 ```
 
-![OMSP](../../images/keyboard.png "")
+![USB keyboard connected to a car](../../images/keyboard.jpg)
+
+A USB keyboard connected to the port of a car that was designed for music, during an assessment.
 
 ## Threats
 

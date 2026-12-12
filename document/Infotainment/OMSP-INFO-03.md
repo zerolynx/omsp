@@ -32,9 +32,13 @@ flowchart LR
     BE["Back end services<br/>traffic, maps, destinations"] --> NAV
 ```
 
-![OMSP](../../images/nmeadatareceived.png)
+Most receivers report the position to the navigation software as NMEA 0183 sentences, or in a binary protocol of the manufacturer. The following example shows the time, the position, the speed, the number of satellites and the quality of the fix sent by a receiver once per second.
 
-NMEA data received from a GNSS receiver. Image from [Decision support system for collision avoidance at sea, by Agnieszka Lazarowska](https://doi.org/10.2478/v10012-012-0018-2).
+```text
+$GNRMC,101530.00,A,4024.9893,N,00342.2270,W,0.08,,121226,,,A,V*37
+$GNGGA,101530.00,4024.9893,N,00342.2270,W,1,12,0.71,655.2,M,51.5,M,,*5D
+$GNGSA,A,3,05,13,15,18,23,24,,,,,,,1.32,0.71,1.11,1*0B
+```
 
 ## Threats
 

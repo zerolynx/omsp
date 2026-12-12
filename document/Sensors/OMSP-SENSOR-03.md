@@ -16,13 +16,9 @@ Each camera sends its video over a high speed serial link or automotive Ethernet
 
 Machine learning models can be deceived by inputs designed for that purpose (adversarial examples), such as modified traffic signs, stickers or patches on the road, or images projected or shown on screens for a fraction of a second (phantoms). Researchers have shown production vehicles changing lanes because of small stickers on the road, reading a modified speed limit sign as a much higher limit, and braking for phantom pedestrians. Unlike network attacks, these attacks do not need any access to the vehicle, which is why the defence relies on fusion with other sensors and maps, on consistency over time and on robust models.
 
-![OMSP](../../images/drivingcameras.png)
+![Driving cameras of a car](../../images/drivingcameras.jpg)
 
 Example of the driving cameras of a Tesla.
-
-![OMSP](../../images/phantoms.png)
-
-Image from the [Phantoms research by Ben Nassi](https://www.nassiben.com/phantoms).
 
 The figure shows the perception chain of a front camera and where plausibility checks apply.
 
