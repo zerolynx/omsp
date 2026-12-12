@@ -1,8 +1,10 @@
 # [OMSP-IFACE] Driving Interface
+
 ## Summary
-Driver interfaces are one of the entry points to the logic system of the vehicle. Beacause of its design, these interfaces are needed for the vehicle control. However, bit by bit they are adquiring a greater complexity, going from electromechanical interfaces to being electronic elements with a logic that can be exploited by an attacker to carry out non-considered actions.
+
+Driving interfaces are the controls the driver uses to operate the vehicle, and they are one of the entry points to its logic. They have evolved from electromechanical controls, in which a lever acted directly on a mechanism, to electronic controls that only send a request to a control unit (drive by wire, shift by wire, electronic parking brake, steering wheel buttons, touchscreens). That logic can be abused by an attacker to trigger actions that were not considered in the design.
 
 ## Controls
 
-* [**OMSP-IFACE-01:** Physical Interfaces](./OMSP-IFACE-01.md)
-* [**OMSP-IFACE-02:** Touchscreens](./OMSP-IFACE-02.md)
+* [**OMSP-IFACE-01** Physical interfaces](./OMSP-IFACE-01.md)
+* [**OMSP-IFACE-02** Touchscreens](./OMSP-IFACE-02.md)

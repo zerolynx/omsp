@@ -1,12 +1,17 @@
 # [OMSP-INTNET] Internal Network
-## Summary
-Reviewing the cybersecurity of the internal network of a vehicle is one of the biggest problems that a pentester will face, due to the great heterogeneity and the high dependence on the type of the vehicle and manufacturer. The vehicle can be controlled by TCP/IP networks (connected vehicles and some train models) over Raw Ethernet networks (some train models), over CAN bus networks (traditional cars), etc. Your expertise will be crucial to carry out the project successfully, taking into account the specific environment.
 
-On the other hand, internal networks have different mechanisms to interconnect with other networks. Bluetooth or Wi-Fi are some examples of networks through which a potential attacker could try to gain access to the internal network of the vehicle.
+## Summary
+
+Reviewing the internal network of a vehicle is one of the hardest tasks a tester faces, because of the great variety of architectures and their dependence on the type of vehicle and the manufacturer. A vehicle can be controlled over CAN and CAN FD buses (most cars), LIN and FlexRay buses, automotive Ethernet with IP or service oriented protocols (newer connected cars), industrial Ethernet and train buses such as MVB, WTB and ECN (trains), or a combination of all of them. The tester's experience is key to adapt the tests to each environment.
+
+Internal networks are also connected to other networks through gateways, diagnostic ports and wireless technologies such as Bluetooth or Wi-Fi, which an attacker could use to reach them.
 
 ## Controls
-* [**OMSP-INTNET-01:** Physical Access to Network](./OMSP-INTNET-01.md)
-* [**OMSP-INTNET-02:** Base Network/CAN bus](./OMSP-INTNET-02.md)
-* [**OMSP-INTNET-03:** Guest Wi-Fi Network](./OMSP-INTNET-03.md)
-* [**OMSP-INTNET-04:** Bluetooth](./OMSP-INTNET-04.md)
-* [**OMSP-INTNET-05:** Network Electronics](./OMSP-INTNET-05.md)
+
+* [**OMSP-INTNET-01** Physical access to network](./OMSP-INTNET-01.md)
+* [**OMSP-INTNET-02** Base network and CAN bus](./OMSP-INTNET-02.md)
+* [**OMSP-INTNET-03** Guest Wi-Fi network](./OMSP-INTNET-03.md)
+* [**OMSP-INTNET-04** Bluetooth](./OMSP-INTNET-04.md)
+* [**OMSP-INTNET-05** Network electronics](./OMSP-INTNET-05.md)
+* [**OMSP-INTNET-06** Diagnostic protocols](./OMSP-INTNET-06.md)
+* [**OMSP-INTNET-07** Automotive Ethernet](./OMSP-INTNET-07.md)

@@ -1,14 +1,24 @@
 # [OMSP-CHARGE] Chargers
+
 ## Summary
-A charging station is a place that provides energy to recharge the batteries of electric vehicles (BEV), also including plug-in hybrid vehicles (PHEV). 
 
-There are different kinds of charging stations, from those that simply provide an electric plug, like *Schuko* or *Mennekes*, to those that synchronize with the vehicle, exchanging information about the charge and price, such as Tesla chargers, making use of different plugs and protocols. 
+A charging station supplies energy to the batteries of battery electric vehicles (BEV) and plug in hybrids (PHEV). Some only provide a socket, while others exchange information with the vehicle and with a back end about the session, the price and the identity of the user.
 
-Today, there are several protocols, such as [Open Charge Point Protocol (OCPP)](https://www.openchargealliance.org/protocols/ocpp-20/) or [OpenEVSE](https://www.openevse.com/), depending on the vehicle model and the charging point. There are charger models that are only compatible with some specific cars, such as Tesla vehicles and Destination Chargers or Superchargers.
+Charging involves several parties and protocols, and each link must be tested.
+
+| Link | Main protocols |
+|---|---|
+| Vehicle to charging point | IEC 61851 (basic signalling), DIN SPEC 70121, ISO 15118-2 and ISO 15118-20 (high level communication over power line, including Plug and Charge) |
+| Charging point to operator back end | OCPP 1.6 and OCPP 2.0.1, published by the [Open Charge Alliance](https://openchargealliance.org/protocols/open-charge-point-protocol/) |
+| Operator to roaming partners | [OCPI](https://evroaming.org/ocpi/), OICP |
+| User to charging point | RFID cards, mobile applications, payment terminals |
+
+Many charging points are installed in public places and are therefore physically exposed. In addition, the large number of charging points managed from a single back end means that a vulnerability in that back end can affect the power drawn from the grid at a large scale.
 
 ## Controls
 
-* [**OMSP-CHARGE-01:** Car](./OMSP-CHARGE-01.md)
-* [**OMSP-CHARGE-02:** Charger Points](./OMSP-CHARGE-02.md)
-* [**OMSP-CHARGE-03:** ID Card/Pysical Token](./OMSP-CHARGE-03.md)
-* [**OMSP-CHARGE-04:** Mobile charging apps](./OMSP-CHARGE-04.md)
+* [**OMSP-CHARGE-01** Car](./OMSP-CHARGE-01.md)
+* [**OMSP-CHARGE-02** Charger points](./OMSP-CHARGE-02.md)
+* [**OMSP-CHARGE-03** ID card and physical token](./OMSP-CHARGE-03.md)
+* [**OMSP-CHARGE-04** Mobile charging apps](./OMSP-CHARGE-04.md)
+* [**OMSP-CHARGE-05** Charging back end and roaming](./OMSP-CHARGE-05.md)

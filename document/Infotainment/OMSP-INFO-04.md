@@ -1,30 +1,58 @@
 # [OMSP-INFO-04] Screen
-## Description
-Screens allow to manage, by touch or buttons, different system configurations. These elements are intended to fulfill a specific function. Under the premise that any input of the vehicle can assume a potential risk; throughout this control, it will be reviewed that a user cannot access to other resources of the vehicle, taking advantage of, for example, a bad implementation of the desktop presented to the user.
+
+| Applies to | Attack vector | Vehicle state |
+|---|---|---|
+| Cars, Connected cars, Car sharing, Trains | Physical | Stationary |
+
+## Summary
+
+Screens let users manage the configuration of different systems, by touch or with buttons. Each screen is meant to fulfil a specific function. Since any input of the vehicle can be a potential risk, this control checks that a user cannot reach other resources of the vehicle by taking advantage, for example, of a poor implementation of the interface presented to them. This is especially important for screens in areas used by passengers, such as rear seat entertainment in cars and seat back screens in trains.
 
 ![OMSP](/images/screen.jpg)
 
-Example: Train screen
+Example of a train screen.
+
+## Test Objectives
+
+* Determine whether the user can leave the intended interface and reach the underlying system.
+* Determine whether buttons, screen edges, gestures, keyboards or connectors give access to unintended functions.
 
 ## How to Test
-There are many known cases in which, through a combination of buttons, or interacting with the edges of a touch screen, it is possible to scale to a higher level in the system. These and other tests will be applicable in this control, where the pentester should focus on bypassing the desktop presented to the user.
 
-Supposing interactive and non-interactive screens in the system, the following controls must be performed in order to grant the estability and resilience of the User Interface.
+There are many known cases in which a combination of buttons, or touching the edges of a touchscreen, gives access to a higher level of the system. The tester should focus on escaping from the interface presented to the user.
 
-**Buttons**
-* Use of buttons should be disabled or restricted in any way that can bypass the main flow of the application.
+### OMSP-INFO-04.1 Buttons
 
-**Edges**
-* Edges of the presented device should not be interactive if it is not needed. 
+Try physical buttons and combinations of them (long presses, simultaneous presses, presses during boot).
 
-**Keyboard**
-* If the device needs a keyboard, any keyboard shortcuts should restricted if there are not needed in the flow of the application. Similarly, if they keyboard is Android or iOS based, settings of keyboard should not be accessed by the user.
+**Expected result.** Buttons cannot be used to leave the main flow of the application.
 
-**Alternative connections**
-* Any alternative connection present in the screen should be access restricted by default. If access is needed, capabilities of connection should hardened, in order to avoid any malicious activity.
+### OMSP-INFO-04.2 Edges and gestures
+
+Try swipes from the edges, multi finger gestures and long presses that open system bars, notifications or recent applications.
+
+**Expected result.** System gestures are disabled where they are not needed.
+
+### OMSP-INFO-04.3 Keyboards
+
+If the screen shows a virtual keyboard, check whether its settings, dictation, search or shortcuts give access to other applications. Repeat with a physical keyboard connected to any available port.
+
+**Expected result.** Keyboard settings and shortcuts that are not needed are disabled.
+
+### OMSP-INFO-04.4 Connectors and boot
+
+Check the connectors of the screen (USB, service ports) and whether the boot process can be interrupted to reach a recovery or bootloader menu.
+
+**Expected result.** Unused connectors are disabled, and recovery and bootloader menus are locked.
+
+## Remediation
+
+* Run passenger and driver screens in kiosk mode with system gestures disabled.
+* Restrict keyboards and disable unused connectors.
+* Lock the bootloader and recovery menus.
 
 ## Tools
 
+* USB keyboards and the tools of [OMSP-BUSLOGIC-01](../Business_Logic/OMSP-BUSLOGIC-01.md).
 
 ## References
-

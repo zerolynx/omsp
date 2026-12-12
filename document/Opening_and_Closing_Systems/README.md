@@ -1,10 +1,16 @@
 # [OMSP-OPCLOSE] Opening and Closing Systems
+
 ## Summary
-One of the most important phisical security elements of a vehicle are its doors, due to avoid the access of attackers inside it. Traditionally, the opening and closing of the doors has been carried out with phisical keys, but with the decrease of price of the electronic components firstly caused an evolution to infrared wireless systems, and later towars other more complex radiofrecuency technologies, finally ending in NFC and Bluetooth systems, or openings via the Internet.
+
+The doors are one of the most important physical security elements of a vehicle, because they keep attackers out of it. Doors were traditionally opened with a mechanical key. As electronic components became cheaper, they evolved to infrared remote controls, then to radio frequency key fobs and passive keyless entry, and more recently to NFC cards, Bluetooth phone keys, ultra wideband digital keys and opening through the Internet.
+
+In most vehicles the same systems also authorize starting the engine, so a weakness in them often leads to the theft of the vehicle.
 
 ## Controls
-* [**OMSP-OPCLOSE-01:** Physical Key](./OMSP-OPCLOSE-01.md)
-* [**OMSP-OPCLOSE-02:** Radiofrequency](./OMSP-OPCLOSE-02.md)
-* [**OMSP-OPCLOSE-03:** Bluetooth](./OMSP-OPCLOSE-03.md)
-* [**OMSP-OPCLOSE-04:** NFC](./OMSP-OPCLOSE-04.md)
-* [**OMSP-OPCLOSE-05:** Internet](./OMSP-OPCLOSE-05.md)
+
+* [**OMSP-OPCLOSE-01** Physical key](./OMSP-OPCLOSE-01.md)
+* [**OMSP-OPCLOSE-02** Radio frequency](./OMSP-OPCLOSE-02.md)
+* [**OMSP-OPCLOSE-03** Bluetooth](./OMSP-OPCLOSE-03.md)
+* [**OMSP-OPCLOSE-04** NFC](./OMSP-OPCLOSE-04.md)
+* [**OMSP-OPCLOSE-05** Internet](./OMSP-OPCLOSE-05.md)
+* [**OMSP-OPCLOSE-06** Digital keys and ultra wideband](./OMSP-OPCLOSE-06.md)

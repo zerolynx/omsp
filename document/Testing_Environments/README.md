@@ -1,10 +1,13 @@
 # [OMSP-TESTENV] Testing Environments
-## Summary
-On a large number of occasions considerable effort is devoted to developing a system in a secure manner, analyzing the code passively and actively, and performin security audits. However, the development company is not usually aware of security in the development environment itself. 
 
-These vulnerabilities can affect both the tools and methodologies used in the DevOps environment, as well as in the network infrastructure of the development company, allowing an attacker to modify the code maliciously before implanting it in the system or, simply, stealing the intellectual property of the company taking advantage of the lower levels of security with respect to the production environment.
+## Summary
+
+Organizations often devote considerable effort to developing their systems securely, analyzing their code and running security audits, but pay less attention to the security of the development environment itself.
+
+Weaknesses in the tools and processes of the DevOps environment, in the build and signing infrastructure, or in the network of the development company can allow an attacker to modify code before it reaches the vehicle, to steal signing keys, or simply to steal the intellectual property of the company by taking advantage of a lower level of security than in production. UN Regulation No. 155 requires manufacturers to manage these risks along the whole supply chain.
 
 ## Controls
 
-* [**OMSP-TESTENV-01:** Hardening review](./OMSP-TESTENV-01.md)
-* [**OMSP-TESTENV-02:** SSDLC](./OMSP-TESTENV-02.md)
+* [**OMSP-TESTENV-01** Hardening review](./OMSP-TESTENV-01.md)
+* [**OMSP-TESTENV-02** SSDLC](./OMSP-TESTENV-02.md)
+* [**OMSP-TESTENV-03** Software supply chain](./OMSP-TESTENV-03.md)

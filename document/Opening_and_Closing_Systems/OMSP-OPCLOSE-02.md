@@ -1,44 +1,82 @@
-# [OMSP-OPCLOSE-02] Radiofrequency
-## Description
-Since opening doors using a physical key was a slow and uncomfortable method, a natural transition was made to the use of radio frequency devices to open and close the doors of the vehicle.
+# [OMSP-OPCLOSE-02] Radio frequency
 
-In the beginning, this technology had no security so opening a vehicle was as simple as replicating the previously obtained signal. Over the years, different security measures have been established, but logical attacks still appear that manage to unlock access to the vehicle.
+| Applies to | Attack vector | Vehicle state |
+|---|---|---|
+| Cars, Connected cars, Car sharing | Short range | Stationary |
 
-In the railway environment it is not common to use this type of technology to open the train doors, since safety reasons prevail over comfort.
+## Summary
 
-## How to Test
-**Replay Attacks**
+Opening doors with a mechanical key was slow and uncomfortable, so manufacturers moved to radio frequency key fobs. Two systems are common today.
 
-The main idea of this attack is to replay a RF signal by capturing the desired transmission. This attack is done a bit 'blindly' as the attacker does not have enough information about the signal. 
+* **Remote keyless entry (RKE).** The user presses a button and the key fob sends a command in a UHF band (usually 315 or 433 MHz, depending on the region).
+* **Passive keyless entry and start (PKES).** The vehicle sends a low frequency signal (around 125 kHz) that wakes up the key when it is close, and the key answers in UHF. The user only needs to carry the key to open and start the vehicle.
 
-**Relay Station Attacks**
-
-In a similar way, we will focus on Relay Station Attacks. Many cars (connected and non connected) have keyless entry systems. This systems allows the owner to open (and start) their car without using a physical key. This attack use a first device to relay received signals to another device. The attacker should be stand close to the original key (generally, near de front door of the house), and the second device will transmit the relayed signal up to the car. 
+The first systems had no security, and opening a vehicle was as simple as replaying a recorded signal. Rolling codes and challenge response protocols were added later, but logical attacks still appear that open vehicles. Relay attacks against passive keyless entry are behind a large share of vehicle thefts in Europe. In a relay attack, one device is placed near the key (for example, near the front door of the owner's house) and another near the vehicle, and the signals are forwarded between them so that the vehicle believes the key is close.
 
 ![OMSP](/images/relaystationattack.png)
 
-The example below shows a real attack shared by West Midlands Police.
+The following video, published by West Midlands Police, shows a real theft using this technique.
 
 [![Example](/images/relaystationattackexample.png)](https://www.youtube.com/watch?v=8pffcngJJq0)
 
-**Disclaimer**: Be sure to use a faraday bag or cage before transmitting any data so you don’t accidentally break any laws by illegally transmitting on regulated frequencies.
+In railways this technology is rarely used to open train doors, because safety prevails over convenience.
+
+## Test Objectives
+
+* Identify the key system, its frequencies and its protocol.
+* Determine whether captured signals can be reused.
+* Determine whether the passive keyless system can be operated when the key is out of its intended range.
+* Determine whether the cryptography of the key is adequate.
+
+## How to Test
+
+Transmitting on these bands is regulated. Run every active test inside a shielded enclosure or a Faraday cage, as described in the [rules of engagement](../Methodology.md#rules-of-engagement-and-safety).
+
+### OMSP-OPCLOSE-02.1 Replay
+
+Capture the signal sent by the key fob and transmit it again, immediately and after the key has been used again.
+
+**Expected result.** The vehicle uses rolling codes or challenge response, and replayed signals are rejected.
+
+### OMSP-OPCLOSE-02.2 Code desynchronization
+
+Check whether a code captured while the vehicle did not receive it (for example, out of range) can be used later, and how many codes ahead the receiver accepts.
+
+**Expected result.** The receiver accepts only a small window of future codes, invalidates older codes when a newer one is received and requires resynchronization after anomalies.
+
+### OMSP-OPCLOSE-02.3 Relay of passive keyless entry
+
+With the key outside its nominal range (for example, in another room), check whether a relay test rig in a controlled environment allows the vehicle to be opened and started.
+
+**Expected result.** The system measures distance in a way that cannot be extended by a relay (for example, ultra wideband time of flight, see [OMSP-OPCLOSE-06](./OMSP-OPCLOSE-06.md)), or the key enters a sleep mode when it is not moving.
+
+### OMSP-OPCLOSE-02.4 Cryptography
+
+Review, with the documentation of the supplier, the cipher and key length used by the key and the immobilizer transponder.
+
+**Expected result.** The system uses a modern cipher (for example AES-128) with keys unique per vehicle. Proprietary ciphers with short keys are not used.
+
+## Remediation
+
+* Use rolling codes with strict windows or challenge response for RKE.
+* Protect passive keyless entry against relays with distance bounding (UWB) or motion sensors in the key.
+* Use standard ciphers with unique keys.
 
 ## Tools
-* [RTL-SDR](https://www.rtl-sdr.com/buy-rtl-sdr-dvb-t-dongles/): Receive only (Frequency range: 500KHz to 1.75GHz)
 
-* [YARD Stick One](https://greatscottgadgets.com/yardstickone/): Receive and Transmit (Frequency range: 300-348MHz, 391-464MHz, and 782-928MHz), Half-Duplex
-
-* [HackRF](https://greatscottgadgets.com/hackrf/): Receive and Transmit (Frequency range: 1 MHz and 6 GHz), Half-Duplex
-
-* [GNURADIO](https://www.gnuradio.org/): GNU Radio is a free software development toolkit that provides signal processing blocks to implement software-defined radios and signal-processing systems.
+* [RTL-SDR](https://www.rtl-sdr.com/buy-rtl-sdr-dvb-t-dongles/), receive only (500 kHz to 1.75 GHz).
+* [YARD Stick One](https://greatscottgadgets.com/yardstickone/), receive and transmit (300 to 348 MHz, 391 to 464 MHz and 782 to 928 MHz), half duplex.
+* [HackRF One](https://greatscottgadgets.com/hackrf/), receive and transmit (1 MHz to 6 GHz), half duplex.
+* [Universal Radio Hacker](https://github.com/jopohl/urh), to investigate unknown wireless protocols.
+* [GNU Radio](https://www.gnuradio.org/), a free software toolkit that provides signal processing blocks to build software defined radios.
 
 ![OMSP](/images/gnuradio.png)
 
-Source: [GNURADIO](https://www.gnuradio.org/)
+Image from gnuradio.org.
 
 ## References
-* ["Rolljam Attack. How to hack a car". Gonçalo Nespral. 2019](https://hackaday.io/project/164566-how-to-hack-a-car/details)
 
-* ["How To Replay RF Signals Using SDR". Black Hills Infosec. 2020.](https://www.blackhillsinfosec.com/how-to-replay-rf-signals-using-sdr/)
-
-* ["What is a relay attack (with examples) and how can you prevent them?". Penny Hoelscher. 2019](https://www.comparitech.com/blog/information-security/what-is-relay-attack/)
+* ["Relay Attacks on Passive Keyless Entry and Start Systems in Modern Cars". Aurélien Francillon, Boris Danev and Srdjan Capkun. NDSS. 2011](https://www.ndss-symposium.org/ndss2011/relay-attacks-on-passive-keyless-entry-and-start-systems-in-modern-cars/)
+* ["How To Replay RF Signals Using SDR". Black Hills Information Security. 2020](https://www.blackhillsinfosec.com/how-to-replay-rf-signals-using-sdr/)
+* ["What is a relay attack (with examples) and how can you prevent them?". Penny Hoelscher. Comparitech. 2019](https://www.comparitech.com/blog/information-security/what-is-relay-attack/)
+* ["Rolljam attack. How to hack a car". Gonçalo Nespral. Hackaday. 2019](https://hackaday.io/project/164566-how-to-hack-a-car/details)

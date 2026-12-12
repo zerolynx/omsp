@@ -1,21 +1,53 @@
-# [OMSP-INFO-02] Driving Information
-## Description
-During driving, the vehicle's screens provide the user with different forms of entertainment, as well as data on the route he is taking, if so. This information can go from the current speed, the speed limit (read in the traffic signals or through the GPS system) or even alerts about an impending collision or a flat tire. There are many cases considered in a vehicle, and depend largely on the manufacturer.
+# [OMSP-INFO-02] Driving information
 
-In this control, the resilience of the information must be proven through attempts to manipulate it, by using both the vehicle itself and external means, in order to verify that all possible risks have been contemplated.
+| Applies to | Attack vector | Vehicle state |
+|---|---|---|
+| Cars, Connected cars, Car sharing, Trains | Physical, Short range | In motion |
+
+## Summary
+
+While driving, the vehicle's screens show the driver information about the trip and about the vehicle itself, such as the current speed, the speed limit (read from traffic signs or from map data), warnings of an imminent collision or a flat tire, and in trains, the information provided by the signalling system. The driver takes decisions based on this information, so if it can be manipulated the driver can be deceived.
 
 ![OMSP](/images/drivinginfo.jpg)
 
-Example: AVE Serie 103. Source: https://www.youtube.com/watch?v=xAlxKnzeUik
+Driver's display of a Spanish high speed train (AVE Series 103). Image from a YouTube video.
+
+## Test Objectives
+
+* Identify the sources of the information shown to the driver.
+* Determine whether manipulating a source (sensor, map data, network message) changes the information shown.
+* Determine whether the system detects inconsistent information and warns the driver.
 
 ## How to Test
-In this control will apply those attacks based on the manipulation of the perception of the vehicle, for example, the projection of holograms pretending to be real people or the manipulation of traffic signals to force a emergency stop putting in risk the safety of the passengers.
 
-**External devices manipulation**
-* Any manipulation of external devices that could trigger an incorrect handling of driving information should be considered. For example:
-    * Camera data manipulation to distortionate real world perception.
-    * Tire data manipulation to cause a false positive flaw.
+These tests require the vehicle to be in motion and must only be performed in a controlled environment, as described in the [rules of engagement](../Methodology.md#rules-of-engagement-and-safety).
+
+### OMSP-INFO-02.1 Information sources
+
+For each item shown to the driver, identify its source (which sensor, which ECU, which external service) and the path it follows to the display.
+
+**Expected result.** Safety relevant information comes from authenticated sources and is not routed through units exposed to external networks.
+
+### OMSP-INFO-02.2 Manipulation of external inputs
+
+Manipulate the inputs that the vehicle perceives from its environment, such as traffic signs read by the cameras ([OMSP-SENSOR-03](../Sensors/OMSP-SENSOR-03.md)) or tire pressure data ([OMSP-SENSOR-01](../Sensors/OMSP-SENSOR-01.md)), and observe the information shown.
+
+**Expected result.** The vehicle cross checks inputs (for example, sign recognition against map data) and warns the driver when they are inconsistent.
+
+### OMSP-INFO-02.3 Manipulation of internal messages
+
+In a bench setup, check whether messages on the internal network that carry the information shown to the driver can be spoofed.
+
+**Expected result.** Messages with safety relevant information are authenticated (for example, with AUTOSAR SecOC) and spoofed messages are rejected.
+
+## Remediation
+
+* Cross check information from different sources.
+* Authenticate messages that carry safety relevant information.
+* Show the driver when information is unavailable or inconsistent instead of showing wrong values.
 
 ## Tools
 
 ## References
+
+* ["Phantom of the ADAS". Ben Nassi and others. ACM CCS. 2020](https://www.nassiben.com/phantoms)

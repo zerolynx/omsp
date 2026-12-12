@@ -1,23 +1,59 @@
-# [OMSP-INTNET-03] Guest Wi-Fi Network
-## Description
-Many vehicles such as trains or some cars have a guest Wi-Fi network built-in as standard. With it, they can offer Internet through a physical or virtual SIM included in the vehicle itself, or through a connected smartphone. 
+# [OMSP-INTNET-03] Guest Wi-Fi network
 
-It is the manufacturer's responsibility to provide security to these networks with Internet access. They, unlike corporate networks, do not usually have firewalls with traffic inspection, proxies, or other more traditional security measures. Although trains already tend to contemplate this problem, and isolate the guest Wi-Fi network in a different and controlled network segment; in cars, for reasons of space and budget, it is less common. 
+| Applies to | Attack vector | Vehicle state |
+|---|---|---|
+| Connected cars, Car sharing, Trains | Short range | Stationary, In motion |
+
+## Summary
+
+Many trains and cars offer a Wi-Fi network for passengers. Internet access is provided through a SIM or eSIM in the vehicle or through a connected smartphone. In cars, the same access point is often used by wireless Android Auto and Apple CarPlay.
+
+The manufacturer or the operator is responsible for protecting these networks. Unlike corporate networks, they rarely have firewalls with traffic inspection, proxies or other traditional measures. Trains usually isolate the passenger network in its own segment, while in cars, for reasons of space and cost, the access point is often part of a unit that is also connected to the vehicle's internal network.
+
+## Test Objectives
+
+* Determine whether the network uses strong authentication and encryption.
+* Determine whether a passenger can reach other networks or units of the vehicle.
+* Determine whether passengers are isolated from each other.
+* Determine whether the services of the access point itself are exposed.
 
 ## How to Test
-Throughout this control the network must be evaluated, testing that a user is prevented from accessing other networks of the vehicle, and that it is not possible to download malicious files, as if it were a corporate wireless network.
 
-**Password protected**
-* A robust password should be implemented.
+### OMSP-INTNET-03.1 Password and protocol
 
-**Access Protocol**
-* A robust access protocol should be implemented.
+Check the security protocol (WPA2 or WPA3), whether the password is unique per vehicle and strong, and whether it can be changed. In trains, check whether open networks use a captive portal and whether it can be bypassed.
 
-**Wireless Isolation**
-* It prevents a device that is connected to the network by a wireless connection from accessing devices and resources that are connected to the network by a wired connection. It will also prevent one wirelessly connected device from connecting to another one.
+**Expected result.** WPA3, or WPA2 with a strong password unique per vehicle. Default passwords do not follow a predictable pattern (for example, derived from the VIN or the MAC address).
+
+### OMSP-INTNET-03.2 Segmentation
+
+From a client connected to the network, discover the reachable hosts and services, and check whether units of the vehicle (head unit, telematics unit, cameras, train control systems) can be reached.
+
+**Expected result.** The passenger network only gives access to the Internet. No service of the vehicle's internal networks is reachable.
+
+### OMSP-INTNET-03.3 Client isolation
+
+With two test clients, check whether one can reach the other.
+
+**Expected result.** Client isolation is enabled, so passengers cannot reach each other's devices.
+
+### OMSP-INTNET-03.4 Access point services
+
+Check the services exposed by the access point itself (DNS, DHCP, web administration, media servers, CarPlay or Android Auto services) and their configuration.
+
+**Expected result.** Only the required services are exposed to passengers, and administration interfaces are not reachable.
+
+## Remediation
+
+* Use WPA3 or WPA2 with unique strong passwords.
+* Isolate the passenger network from the vehicle networks and enable client isolation.
+* Expose only the services that passengers need.
 
 ## Tools
-* [Bettercap](https://github.com/bettercap/bettercap)
+
+* [Bettercap](https://www.bettercap.org/), a framework for network reconnaissance and testing of Wi-Fi networks.
+* [Nmap](https://nmap.org/), for host discovery and service enumeration.
 
 ## References
-* ["A Secure Approach to Deploying Wireless Networks". Joseph Matthews. 2016](https://www.sans.org/reading-room/whitepapers/wireless/secure-approach-deploying-wireless-networks-37342)
+
+* ["A Secure Approach to Deploying Wireless Networks". Joseph Matthews. SANS Institute. 2016](https://www.sans.org/white-papers/37342)

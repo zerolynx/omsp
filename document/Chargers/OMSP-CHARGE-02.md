@@ -1,25 +1,73 @@
-# [OMSP-CHARGE-02] Charger Points
-## Description
-The charging point communicates with mobile apps using different protocols. Their security should be checked by acting as a backend server, analyzing network traffic, encryption or sending unexpected data, among other.
+# [OMSP-CHARGE-02] Charger points
+
+| Applies to | Attack vector | Vehicle state |
+|---|---|---|
+| Charging infrastructure | Physical, Short range, Remote | Charging, Not applicable |
+
+## Summary
+
+A charging point is an embedded computer connected to the electrical grid, to the vehicle and to the operator's back end, usually through a cellular modem or Ethernet. It often offers local interfaces for installers, such as a web page, a Bluetooth application, a USB port or a debug port on the board, and it is installed in public places where anybody can touch it.
 
 ![OMSP](/images/charger.png)
 
+## Test Objectives
+
+* Determine whether the charging point is protected against physical tampering.
+* Determine whether its local and remote management interfaces require authentication.
+* Determine whether communication with the back end is encrypted and authenticated.
+* Determine whether its firmware and configuration are protected.
+
 ## How to Test
-**Modify or Disable Power Emergency Settings**
-* Power Emergency System must provide resilience to avoid damages to batteries or other EV systems connected.
 
-**Synchronize Timing For Network-Wide Attack**
-* This test is capable of create voltage/frequency deviations in the charging process.
+### OMSP-CHARGE-02.1 Physical security
 
-**Encrypted communication**
-* Information must be encrypted, otherwise the pentester will not need to obtain the certificates and credentials necessary to decrypt the traffic in order to modify the transmitted information. 
+Check the enclosure, the locks, the tamper detection and the exposed ports (Ethernet, USB, debug headers, SIM slot).
 
-**Internet exposure**
-* Charger must not be Internet exposed publicly.
+**Expected result.** Opening the enclosure is detected and reported to the back end. Debug interfaces are disabled in production.
+
+### OMSP-CHARGE-02.2 Local management interfaces
+
+Review the installer interfaces (web, Bluetooth, USB, serial console) for default credentials, missing authentication and functions that change electrical parameters.
+
+**Expected result.** Each charging point has unique credentials, and changing electrical limits requires authenticated and logged access.
+
+### OMSP-CHARGE-02.3 Communication with the back end
+
+Identify the OCPP version and security profile in use and check whether traffic can be read or modified. OCPP 2.0.1 defines three security profiles (basic authentication without TLS, basic authentication with TLS, and TLS with client certificates).
+
+**Expected result.** Security profile 3 (mutual TLS with a certificate per charging point) or, at least, profile 2. Messages that change the charging profile are accepted only from the authenticated back end.
+
+### OMSP-CHARGE-02.4 Internet exposure
+
+Check whether management services of the charging point are reachable from the Internet or from the cellular network.
+
+**Expected result.** No management service is exposed. The charging point only initiates outbound connections to its back end.
+
+### OMSP-CHARGE-02.5 Firmware and updates
+
+Check whether firmware updates are signed, whether the bootloader verifies them, and whether the firmware can be extracted and modified through physical access.
+
+**Expected result.** Secure boot and signed updates, as required by OCPP 2.0.1 for secure firmware updates.
+
+### OMSP-CHARGE-02.6 Electrical safety functions
+
+Review, together with the manufacturer, which safety functions (overcurrent, overtemperature, ground fault, emergency stop) depend on software and whether they can be changed remotely.
+
+**Expected result.** Electrical protection does not depend only on configurable software. Hardware protections remain active regardless of the configuration received.
+
+## Remediation
+
+* Use OCPP 2.0.1 security profile 3 and signed firmware updates.
+* Disable debug ports and default credentials before deployment.
+* Keep electrical safety protections in hardware.
 
 ## Tools
 
+* [Wireshark](https://www.wireshark.org/), which includes an OCPP dissector.
+* [OpenOCD](https://openocd.org/), for on chip debugging of the controller board in the laboratory.
+
 ## References
-*	["Charging infrastructure for electric cars: expansion instead of security". Mathias Dalheimer. 34C3. 2018](https://www.youtube.com/watch?v=szYeqOIQ9Bw)
-* ["ISO 15118: Road vehicles - Vehicle grid communication interface. 2019."](https://www.iso.org/obp/ui/#iso:std:iso:15118:-1:ed-2:v1:en)
-* ["EV Charging Systems. Security Requirements. 2016"](http://www.nklnederland.nl/kennisloket/wp-content/uploads/2016/10/Security_Requirements_Charge_Points_v1.0_april2016.pdf)
+
+* ["Charging infrastructure for electric cars: expansion instead of security". Mathias Dalheimer. 34C3. 2017](https://www.youtube.com/watch?v=szYeqOIQ9Bw)
+* ["Open Charge Point Protocol". Open Charge Alliance](https://openchargealliance.org/protocols/open-charge-point-protocol/)
+* ["EV Charging Systems. Security Requirements". ElaadNL and NKL. 2016 (archived)](http://web.archive.org/web/20190507053236/http://www.nklnederland.nl/kennisloket/wp-content/uploads/2016/10/Security_Requirements_Charge_Points_v1.0_april2016.pdf)

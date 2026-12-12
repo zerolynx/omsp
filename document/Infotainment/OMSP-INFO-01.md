@@ -1,30 +1,70 @@
 # [OMSP-INFO-01] Applications
-## Description
-It is increasingly common for vehicles to have entertainment systems that allow the user to install and use different applications that could help it while driving or resting moments. Systems based on Android Auto and Apple Carplay provide access to a large ecosystem of applications, with which users can interact with their smartphones through the screens of their vehicles. Likewise, there are different types of systems, those based on proprietary software, on Linux distributions, etc.
 
-Every day, many brands like Tesla, implement new updates of their systems where they add new entertainment options for users. However, although users cannot choose which applications will be implemented, all of this as a whole expands the possibilities of the users to interact with the vehicles, and in this way, the attack surface itself.
+| Applies to | Attack vector | Vehicle state |
+|---|---|---|
+| Connected cars, Car sharing, Trains | Physical, Remote | Stationary, In motion |
 
-It is especially important that all applications implemented in these systems are well designed. As well as running safely in a controlled sandbox environment that prevents escalate to the main core of the vehicle. Similarly, no application should allow evading the security measures implemented by the system.
+## Summary
+
+Many vehicles let users install and use applications that help them while driving or entertain them while they wait, for example while charging. Systems based on Android Automotive have their own application store, while Android Auto and Apple CarPlay project applications from the user's phone onto the vehicle's screen. Other manufacturers use proprietary software or Linux distributions and add new applications through software updates.
+
+Whether the user chooses the applications or not, each of them increases the attack surface. All of them must be well designed, run inside a sandbox that prevents them from reaching the vehicle's core, and not allow the user to bypass the security measures of the system.
 
 ![OMSP](/images/applications.png)
 
-Example: Web browsing (2) through YouTube (1)
+Example of escaping to a web browser (2) from a video application (1).
+
+## Test Objectives
+
+* List the preinstalled applications and the sources from which new ones can be installed.
+* Determine whether each application runs in its own sandbox with least privilege.
+* Determine whether an application can reach vehicle functions or data that it should not.
+* Determine whether a faulty application can make the system unusable.
 
 ## How to Test
 
-**Application Sandbox Environment**
-* Each application runs in a separate sandbox environments. This isolates apps from each other and protects apps and the system from malicious apps.
+### OMSP-INFO-01.1 Application sources
 
-**Principle of least privilege**
-* The application will not have any permission that is not supposed to have. For example:
-    * If the application does not require to access files, any use case of the application that results in accessing file scheme should be notified.
-    * If the application does not require to access contact list, any use case of the application that results in accessing contact list should be notified.
+Check from which sources applications can be installed (official store, manufacturer updates, USB, developer mode) and whether the system verifies their signature.
 
-**Denial of Service**
-* None application can cause a denial of service in the case that the user perform an incorrect use case that could trigger an application hang. In terms of denial of service, it is understood as that state of the system that does not allow the user to interact with it.
+**Expected result.** Only signed applications from trusted sources can be installed, and developer options are disabled in production.
+
+### OMSP-INFO-01.2 Sandbox
+
+Check whether each application runs isolated from the others and from the system, and whether one application can read the files or the data of another.
+
+**Expected result.** Each application runs in its own sandbox, as described in the platform documentation.
+
+### OMSP-INFO-01.3 Least privilege
+
+Review the permissions of each application, including vehicle permissions (for example, access to vehicle properties in Android Automotive), and check whether any use case results in access to resources it does not need, such as files, contacts, microphone or location.
+
+**Expected result.** Each application only has the permissions it needs, and vehicle properties that affect the vehicle are restricted to system applications.
+
+### OMSP-INFO-01.4 Escapes
+
+Look for ways to leave the application and reach other parts of the system, such as links that open a browser, file pickers, share menus or help pages.
+
+**Expected result.** The user cannot leave the intended applications or reach the system settings, file system or a shell.
+
+### OMSP-INFO-01.5 Denial of service
+
+Trigger incorrect use cases (very large inputs, corrupted media files, rapid repeated actions) and check whether an application can hang the system.
+
+**Expected result.** A faulty application can be closed and does not affect the rest of the system or the vehicle functions shown on the screen.
+
+## Remediation
+
+* Allow only signed applications from trusted sources.
+* Enforce sandboxing and least privilege, and restrict vehicle permissions.
+* Remove links that lead outside the intended applications.
 
 ## Tools
 
+* [Android Debug Bridge (adb)](https://developer.android.com/tools/adb), when the tester has authorized access to the system.
+* [Frida](https://frida.re/), a dynamic instrumentation toolkit.
+
 ## References
 
-*  ["Application Sandbox". Android Open Source Project.](https://source.android.com/security/app-sandbox)
+* ["Application Sandbox". Android Open Source Project](https://source.android.com/docs/security/app-sandbox)
+* ["Android Automotive OS". Android Open Source Project](https://source.android.com/docs/automotive)

@@ -1,17 +1,63 @@
-# [OMSP-CONTROL-01] Distributed Control Core
-## Description
-Distributed control cores are very common in transport systems. For example, a train has several client and server systems within the network(s) that integrate it, usually with specific systems developed on Linux or, to a lesser extent, on Windows or on proprietary systems, which interact with different services. These devices normally support the HMI (Human-Machine Interface), the control panels used by the driver, operators and other employees, to interact with the different control systems involved, as well as all the software logic that supports the operation of the vehicle.
+# [OMSP-CONTROL-01] Distributed control core
 
-In the case of cars, there is a great heterogeneity. Unconnected cars, usually based on CAN bus networks, do not have clients/servers as they are conceived in traditional IT networks, but have one or more ECUs that handle all the logic. They have software/firmwares developed at a low level in languages such as C; and to access them, a physical level connection is usually needed. In the case of car sharing vehicles, already treated in the control group [OMSP-SHARE](../Car_Sharing_Systems/README.md), new components that incorporate client and server functionalities are usually integrated.
+| Applies to | Attack vector | Vehicle state |
+|---|---|---|
+| Cars, Connected cars, Car sharing, Trains | Physical, Remote | Stationary |
+
+## Summary
+
+Distributed control cores are common in all kinds of transport. A train has several client and server systems in its networks, usually running Linux, Windows or proprietary real time operating systems. They support the human machine interfaces used by the driver and the crew, and the software logic that operates the train.
+
+Cars are very heterogeneous. Vehicles without connectivity, usually built around CAN buses, do not have clients and servers as in an IT network, but a set of ECUs running low level firmware written in languages such as C, and access to them usually requires a physical connection. Connected cars and car sharing vehicles add units such as the telematics control unit, the infotainment head unit and the central gateway, which run full operating systems and network services. Car sharing kits are covered in [OMSP-SHARE](../Car_Sharing_Systems/README.md).
 
 ![OMSP](/images/ecu.jpeg "")
 
-Example: VAG group main ECU
+Example of an ECU from the VAG group.
+
+## Test Objectives
+
+* Build an inventory of the control units, their operating systems and the networks they belong to.
+* Identify the network services exposed by each unit and their vulnerabilities.
+* Determine whether compromising one unit allows moving to others, especially to safety relevant units.
 
 ## How to Test
-The tests on these systems will be based on port scanning, analysis and exploitation of vulnerable services, elevation of privileges or lateral movement in the network, among others.
+
+### OMSP-CONTROL-01.1 Inventory
+
+With the documentation from the client and the diagnostic interfaces, list every control unit, its software version and its network connections.
+
+**Expected result.** The inventory matches the documentation and there are no undocumented units or connections.
+
+### OMSP-CONTROL-01.2 Exposed services
+
+On units with IP networking, enumerate open ports and services on every interface (Ethernet, Wi-Fi, cellular, USB networking) and analyze them for known vulnerabilities, weak authentication and debug services left enabled.
+
+**Expected result.** Only the services required for operation are listed, they require authentication and they are not reachable from external networks.
+
+### OMSP-CONTROL-01.3 Privilege separation inside the unit
+
+If code execution is obtained on a unit, check whether processes run with least privilege, whether mandatory access control is used and whether a local user can obtain administrative rights.
+
+**Expected result.** Services run with dedicated low privilege accounts, inside sandboxes where possible, and the system is hardened.
+
+### OMSP-CONTROL-01.4 Lateral movement
+
+From a compromised unit, check which other units and networks are reachable and whether the central gateway filters traffic between domains.
+
+**Expected result.** Units that face external interfaces (infotainment, telematics) cannot send arbitrary messages to safety relevant domains (powertrain, chassis, braking).
+
+## Remediation
+
+* Remove unnecessary services and debug features from production builds.
+* Segment the internal network by criticality and filter traffic at the gateway.
+* Harden the operating systems of the control units.
 
 ## Tools
 
+* [Nmap](https://nmap.org/), for network discovery and service enumeration.
+* [Wireshark](https://www.wireshark.org/), to analyze the traffic between units.
+
 ## References
-*	["Security Improvements in Connected Cars". Xinju Ji and Hanwi Cheng. University of Gothenburg (Sweden). 2019](https://odr.chalmers.se/bitstream/20.500.12380/300694/1/CSE%2019-86%20ODR%20Ji%20Cheng.pdf)
+
+* ["Security Improvements in Connected Cars". Xinju Ji and Hanwi Cheng. Chalmers University of Technology and University of Gothenburg. 2019](https://hdl.handle.net/20.500.12380/300694)
+* ["CLC/TS 50701 Railway applications. Cybersecurity". CENELEC](https://www.cencenelec.eu/)
