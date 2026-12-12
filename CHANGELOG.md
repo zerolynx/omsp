@@ -1,6 +1,42 @@
 # Changelog
 
-## v1.1 (December 2026)
+OMSP numbers its versions in the same way as other open testing guides. Minor versions keep every identifier, and major versions can renumber or retire controls.
+
+## OMSP 3.0 (December 2026)
+
+### Added
+
+* Assessment levels L1 (Essential), L2 (Standard) and L3 (Advanced) for every test case, defined in the [methodology](./document/Methodology.md#assessment-levels).
+* Versioned identifiers for reports and certification evidence, for example `OMSP-v3-INTNET-06.2`.
+* Mapping of every control to the threat categories of Annex 5 of UN Regulation No. 155 and to the impact categories of ISO/SAE 21434.
+* Evidence to collect in every test case, and a Threats and a Before You Start section in every control.
+* A reporting template for findings in the methodology.
+* Mermaid diagrams in every category and in most controls, a new attack surface map and a coverage chart by category and level.
+* 96 new test cases, from 191 to 287. Among them, eSIM and modem isolation, OTA key management and alternative update paths, V2X trust lists, phone projection, in cabin cameras, SecOC design, MACsec, fault injection resistance, drive by wire fallback, digital key owner pairing and secure ranging, sensor fusion, bidirectional charging, smart charging, ad hoc payment, fleet wide commands, CI and CD security gates and provenance verification.
+
+### Changed
+
+* Every control rewritten with the OMSP 3 template and reviewed against the 2024 to 2026 state of the art, including CAN XL, zonal architectures, automotive Ethernet, the CCC Digital Key, Galileo OSNMA, ISO 15118-20, OCPP 2.0.1 and 2.1, OCPI 2.2.1, the AFIR regulation, the EU Data Act and the Cyber Resilience Act.
+* Controls renamed.
+  * OMSP-CHARGE-01 from Car to Vehicle charging interface.
+  * OMSP-CHARGE-02 from Charger points to Charging points.
+  * OMSP-CHARGE-03 from ID card and physical token to Identification cards and tokens.
+  * OMSP-OPCLOSE-02 from Radio frequency to Radio frequency keys and immobilizers.
+  * OMSP-SENSOR-07 from Remote detection systems to Radar and LiDAR.
+  * OMSP-SHARE-01 from Attacks to expansion kits to Car sharing kits and on board units.
+  * OMSP-TESTENV-01 from Hardening review to Development environment hardening.
+  * OMSP-TESTENV-02 from SSDLC to Secure development lifecycle.
+* OMSP-SENSOR-05 now applies only to trains, because road side units are covered by OMSP-EXTNET-06.
+* The checklist includes the level of every test case.
+* References reviewed and verified, with new primary sources from standard bodies, regulators and academic and industry research. Sources that described attack procedures step by step and commercial tools were removed.
+* Project team updated. Juan Antonio Calles remains as project leader, and the other leaders, contributors, editors and translators of the first versions have been removed.
+
+### Fixed
+
+* Image paths are now relative, so that images are shown in any copy of the repository.
+* Version 1.1 is now numbered OMSP 2.0, and the release candidate v1.001 is now OMSP 1.0.
+
+## OMSP 2.0 (December 2026, published as v1.1)
 
 ### Added
 
@@ -41,6 +77,6 @@
 * Broken links replaced with current or archived versions, and redirected links updated.
 * Spelling and grammar errors across the document.
 
-## v1.001 (Release Candidate)
+## OMSP 1.0 (March 2020, published as v1.001 Release Candidate)
 
 * First public release.

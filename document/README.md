@@ -1,6 +1,6 @@
-# Table of contents
+# OMSP 3.0 table of contents
 
-* [Testing methodology](./Methodology.md), with the scope, the rules of engagement and the rating of findings
+* [Testing methodology](./Methodology.md), with identifiers, assessment levels, scope, rules of engagement and the rating of findings
 * [Checklist](./Checklist.md), with every control and test case in a single page
 
 ## Control categories
@@ -10,13 +10,13 @@
 	* [OMSP-BUSLOGIC-02 Features on demand and subscriptions](./Business_Logic/OMSP-BUSLOGIC-02.md)
 
 * [**OMSP-SHARE** Car Sharing Systems](./Car_Sharing_Systems/)
-	* [OMSP-SHARE-01 Attacks to expansion kits](./Car_Sharing_Systems/OMSP-SHARE-01.md)
+	* [OMSP-SHARE-01 Car sharing kits and on board units](./Car_Sharing_Systems/OMSP-SHARE-01.md)
 	* [OMSP-SHARE-02 Fleet management platform](./Car_Sharing_Systems/OMSP-SHARE-02.md)
 
 * [**OMSP-CHARGE** Chargers](./Chargers/)
-	* [OMSP-CHARGE-01 Car](./Chargers/OMSP-CHARGE-01.md)
-	* [OMSP-CHARGE-02 Charger points](./Chargers/OMSP-CHARGE-02.md)
-	* [OMSP-CHARGE-03 ID card and physical token](./Chargers/OMSP-CHARGE-03.md)
+	* [OMSP-CHARGE-01 Vehicle charging interface](./Chargers/OMSP-CHARGE-01.md)
+	* [OMSP-CHARGE-02 Charging points](./Chargers/OMSP-CHARGE-02.md)
+	* [OMSP-CHARGE-03 Identification cards and tokens](./Chargers/OMSP-CHARGE-03.md)
 	* [OMSP-CHARGE-04 Mobile charging apps](./Chargers/OMSP-CHARGE-04.md)
 	* [OMSP-CHARGE-05 Charging back end and roaming](./Chargers/OMSP-CHARGE-05.md)
 
@@ -56,7 +56,7 @@
 
 * [**OMSP-OPCLOSE** Opening and Closing Systems](./Opening_and_Closing_Systems/)
 	* [OMSP-OPCLOSE-01 Physical key](./Opening_and_Closing_Systems/OMSP-OPCLOSE-01.md)
-	* [OMSP-OPCLOSE-02 Radio frequency](./Opening_and_Closing_Systems/OMSP-OPCLOSE-02.md)
+	* [OMSP-OPCLOSE-02 Radio frequency keys and immobilizers](./Opening_and_Closing_Systems/OMSP-OPCLOSE-02.md)
 	* [OMSP-OPCLOSE-03 Bluetooth](./Opening_and_Closing_Systems/OMSP-OPCLOSE-03.md)
 	* [OMSP-OPCLOSE-04 NFC](./Opening_and_Closing_Systems/OMSP-OPCLOSE-04.md)
 	* [OMSP-OPCLOSE-05 Internet](./Opening_and_Closing_Systems/OMSP-OPCLOSE-05.md)
@@ -69,11 +69,15 @@
 	* [OMSP-SENSOR-04 Security cameras](./Sensors/OMSP-SENSOR-04.md)
 	* [OMSP-SENSOR-05 External beacons](./Sensors/OMSP-SENSOR-05.md)
 	* [OMSP-SENSOR-06 Cabin safety sensors](./Sensors/OMSP-SENSOR-06.md)
-	* [OMSP-SENSOR-07 Remote detection systems](./Sensors/OMSP-SENSOR-07.md)
+	* [OMSP-SENSOR-07 Radar and LiDAR](./Sensors/OMSP-SENSOR-07.md)
 
 * [**OMSP-TESTENV** Testing Environments](./Testing_Environments/)
-	* [OMSP-TESTENV-01 Hardening review](./Testing_Environments/OMSP-TESTENV-01.md)
-	* [OMSP-TESTENV-02 SSDLC](./Testing_Environments/OMSP-TESTENV-02.md)
+	* [OMSP-TESTENV-01 Development environment hardening](./Testing_Environments/OMSP-TESTENV-01.md)
+	* [OMSP-TESTENV-02 Secure development lifecycle](./Testing_Environments/OMSP-TESTENV-02.md)
 	* [OMSP-TESTENV-03 Software supply chain](./Testing_Environments/OMSP-TESTENV-03.md)
 
-OMSP currently includes 11 control categories, 49 controls and 191 test cases.
+## Coverage
+
+OMSP 3.0 includes 11 control categories, 49 controls and 287 test cases, of which 50 are level L1, 180 are level L2 and 57 are level L3.
+
+![Test cases by category and level](../images/omsp-coverage.svg)

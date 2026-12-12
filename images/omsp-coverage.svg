@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="506" viewBox="0 0 900 506" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="900" height="506" fill="#ffffff"/>
+<text x="24" y="38" font-size="20" font-weight="700" fill="#1d273f">OMSP 3.0 test cases by category and level</text>
+<rect x="24" y="54" width="14" height="14" rx="3" fill="#8fbce6"/>
+<text x="44" y="66" font-size="13" fill="#1d273f">L1 Essential</text>
+<rect x="164" y="54" width="14" height="14" rx="3" fill="#1e71b8"/>
+<text x="184" y="66" font-size="13" fill="#1d273f">L2 Standard</text>
+<rect x="304" y="54" width="14" height="14" rx="3" fill="#1d273f"/>
+<text x="324" y="66" font-size="13" fill="#1d273f">L3 Advanced</text>
+<text x="278" y="110" font-size="13" text-anchor="end" fill="#1d273f"><tspan font-weight="700">BUSLOGIC</tspan> Business Logic</text>
+<rect x="290" y="96" width="18" height="20" fill="#8fbce6"/>
+<text x="299.0" y="110" font-size="11" text-anchor="middle" fill="#1d273f">2</text>
+<rect x="308" y="96" width="81" height="20" fill="#1e71b8"/>
+<text x="348.5" y="110" font-size="11" text-anchor="middle" fill="#ffffff">9</text>
+<rect x="389" y="96" width="9" height="20" fill="#1d273f"/>
+<text x="406" y="110" font-size="13" font-weight="700" fill="#1d273f">12</text>
+<text x="278" y="144" font-size="13" text-anchor="end" fill="#1d273f"><tspan font-weight="700">SHARE</tspan> Car Sharing Systems</text>
+<rect x="290" y="130" width="27" height="20" fill="#8fbce6"/>
+<text x="303.5" y="144" font-size="11" text-anchor="middle" fill="#1d273f">3</text>
+<rect x="317" y="130" width="72" height="20" fill="#1e71b8"/>
+<text x="353.0" y="144" font-size="11" text-anchor="middle" fill="#ffffff">8</text>
+<rect x="389" y="130" width="18" height="20" fill="#1d273f"/>
+<text x="398.0" y="144" font-size="11" text-anchor="middle" fill="#ffffff">2</text>
+<text x="415" y="144" font-size="13" font-weight="700" fill="#1d273f">13</text>
+<text x="278" y="178" font-size="13" text-anchor="end" fill="#1d273f"><tspan font-weight="700">CHARGE</tspan> Chargers</text>
+<rect x="290" y="164" width="36" height="20" fill="#8fbce6"/>
+<text x="308.0" y="178" font-size="11" text-anchor="middle" fill="#1d273f">4</text>
+<rect x="326" y="164" width="189" height="20" fill="#1e71b8"/>
+<text x="420.5" y="178" font-size="11" text-anchor="middle" fill="#ffffff">21</text>
+<rect x="515" y="164" width="36" height="20" fill="#1d273f"/>
+<text x="533.0" y="178" font-size="11" text-anchor="middle" fill="#ffffff">4</text>
+<text x="559" y="178" font-size="13" font-weight="700" fill="#1d273f">29</text>
+<text x="278" y="212" font-size="13" text-anchor="end" fill="#1d273f"><tspan font-weight="700">CONTROL</tspan> Control Core</text>
+<rect x="290" y="198" width="63" height="20" fill="#1e71b8"/>
+<text x="321.5" y="212" font-size="11" text-anchor="middle" fill="#ffffff">7</text>
+<rect x="353" y="198" width="90" height="20" fill="#1d273f"/>
+<text x="398.0" y="212" font-size="11" text-anchor="middle" fill="#ffffff">10</text>
+<text x="451" y="212" font-size="13" font-weight="700" fill="#1d273f">17</text>
+<text x="278" y="246" font-size="13" text-anchor="end" fill="#1d273f"><tspan font-weight="700">IFACE</tspan> Driving Interface</text>
+<rect x="290" y="232" width="54" height="20" fill="#8fbce6"/>
+<text x="317.0" y="246" font-size="11" text-anchor="middle" fill="#1d273f">6</text>
+<rect x="344" y="232" width="45" height="20" fill="#1e71b8"/>
+<text x="366.5" y="246" font-size="11" text-anchor="middle" fill="#ffffff">5</text>
+<text x="397" y="246" font-size="13" font-weight="700" fill="#1d273f">11</text>
+<text x="278" y="280" font-size="13" text-anchor="end" fill="#1d273f"><tspan font-weight="700">EXTNET</tspan> External Network</text>
+<rect x="290" y="266" width="27" height="20" fill="#8fbce6"/>
+<text x="303.5" y="280" font-size="11" text-anchor="middle" fill="#1d273f">3</text>
+<rect x="317" y="266" width="279" height="20" fill="#1e71b8"/>
+<text x="456.5" y="280" font-size="11" text-anchor="middle" fill="#ffffff">31</text>
+<rect x="596" y="266" width="54" height="20" fill="#1d273f"/>
+<text x="623.0" y="280" font-size="11" text-anchor="middle" fill="#ffffff">6</text>
+<text x="658" y="280" font-size="13" font-weight="700" fill="#1d273f">40</text>
+<text x="278" y="314" font-size="13" text-anchor="end" fill="#1d273f"><tspan font-weight="700">INFO</tspan> Infotainment</text>
+<rect x="290" y="300" width="117" height="20" fill="#8fbce6"/>
+<text x="348.5" y="314" font-size="11" text-anchor="middle" fill="#1d273f">13</text>
+<rect x="407" y="300" width="171" height="20" fill="#1e71b8"/>
+<text x="492.5" y="314" font-size="11" text-anchor="middle" fill="#ffffff">19</text>
+<rect x="578" y="300" width="54" height="20" fill="#1d273f"/>
+<text x="605.0" y="314" font-size="11" text-anchor="middle" fill="#ffffff">6</text>
+<text x="640" y="314" font-size="13" font-weight="700" fill="#1d273f">38</text>
+<text x="278" y="348" font-size="13" text-anchor="end" fill="#1d273f"><tspan font-weight="700">INTNET</tspan> Internal Network</text>
+<rect x="290" y="334" width="99" height="20" fill="#8fbce6"/>
+<text x="339.5" y="348" font-size="11" text-anchor="middle" fill="#1d273f">11</text>
+<rect x="389" y="334" width="234" height="20" fill="#1e71b8"/>
+<text x="506.0" y="348" font-size="11" text-anchor="middle" fill="#ffffff">26</text>
+<rect x="623" y="334" width="36" height="20" fill="#1d273f"/>
+<text x="641.0" y="348" font-size="11" text-anchor="middle" fill="#ffffff">4</text>
+<text x="667" y="348" font-size="13" font-weight="700" fill="#1d273f">41</text>
+<text x="278" y="382" font-size="13" text-anchor="end" fill="#1d273f"><tspan font-weight="700">OPCLOSE</tspan> Opening and Closing Systems</text>
+<rect x="290" y="368" width="45" height="20" fill="#8fbce6"/>
+<text x="312.5" y="382" font-size="11" text-anchor="middle" fill="#1d273f">5</text>
+<rect x="335" y="368" width="180" height="20" fill="#1e71b8"/>
+<text x="425.0" y="382" font-size="11" text-anchor="middle" fill="#ffffff">20</text>
+<rect x="515" y="368" width="81" height="20" fill="#1d273f"/>
+<text x="555.5" y="382" font-size="11" text-anchor="middle" fill="#ffffff">9</text>
+<text x="604" y="382" font-size="13" font-weight="700" fill="#1d273f">34</text>
+<text x="278" y="416" font-size="13" text-anchor="end" fill="#1d273f"><tspan font-weight="700">SENSOR</tspan> Sensors</text>
+<rect x="290" y="402" width="18" height="20" fill="#8fbce6"/>
+<text x="299.0" y="416" font-size="11" text-anchor="middle" fill="#1d273f">2</text>
+<rect x="308" y="402" width="171" height="20" fill="#1e71b8"/>
+<text x="393.5" y="416" font-size="11" text-anchor="middle" fill="#ffffff">19</text>
+<rect x="479" y="402" width="117" height="20" fill="#1d273f"/>
+<text x="537.5" y="416" font-size="11" text-anchor="middle" fill="#ffffff">13</text>
+<text x="604" y="416" font-size="13" font-weight="700" fill="#1d273f">34</text>
+<text x="278" y="450" font-size="13" text-anchor="end" fill="#1d273f"><tspan font-weight="700">TESTENV</tspan> Testing Environments</text>
+<rect x="290" y="436" width="9" height="20" fill="#8fbce6"/>
+<rect x="299" y="436" width="135" height="20" fill="#1e71b8"/>
+<text x="366.5" y="450" font-size="11" text-anchor="middle" fill="#ffffff">15</text>
+<rect x="434" y="436" width="18" height="20" fill="#1d273f"/>
+<text x="443.0" y="450" font-size="11" text-anchor="middle" fill="#ffffff">2</text>
+<text x="460" y="450" font-size="13" font-weight="700" fill="#1d273f">18</text>
+</svg>

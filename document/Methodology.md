@@ -1,10 +1,25 @@
-# OMSP Testing Methodology
+# OMSP 3 Testing Methodology
 
-This document explains how to plan, run and report a security assessment with OMSP. Read it before using the control categories, because it defines the scope rules, the safety rules of engagement and the rating scheme that every control relies on.
+This document explains how to plan, run and report a security assessment with OMSP. Read it before using the control categories, because it defines the identifiers, the assessment levels, the scope rules, the safety rules of engagement and the rating scheme that every control relies on.
 
 ## Who this guide is for
 
 OMSP is written for security testers, red teams, product security teams at manufacturers and suppliers, fleet and car sharing operators, charging point operators and railway operators. It is also useful for auditors who need evidence that a vehicle, a component or a back end has been tested against a known set of controls.
+
+## Versions and identifiers
+
+OMSP uses version numbers in the same way as other open testing guides. The current version is **OMSP 3.0**. Minor versions (3.1, 3.2) fix and extend the guide without changing existing identifiers, and a new major version can renumber or retire controls.
+
+Every category, control and test case has an identifier.
+
+| Element | Format | Example |
+|---|---|---|
+| Category | `OMSP-CATEGORY` | `OMSP-INTNET` |
+| Control | `OMSP-CATEGORY-NN` | `OMSP-INTNET-06` |
+| Test case | `OMSP-CATEGORY-NN.N` | `OMSP-INTNET-06.2` |
+| Versioned test case | `OMSP-vN-CATEGORY-NN.N` | `OMSP-v3-INTNET-06.2` |
+
+Use the versioned form in reports, tickets and certification evidence, so that a finding always points to the text that was used during the assessment even after the guide evolves. Identifiers of retired test cases are never reused.
 
 ## Regulatory context
 
@@ -22,12 +37,49 @@ Vehicle cybersecurity is no longer optional in many markets. OMSP does not repla
 
 ## Assessment phases
 
+```mermaid
+flowchart LR
+    A["1. Scoping"] --> B["2. Information gathering"]
+    B --> C["3. Threat modelling"]
+    C --> D["4. Testing"]
+    D --> E["5. Analysis and rating"]
+    E --> F["6. Reporting"]
+    F --> G["Retest"]
+    G -. "new findings" .-> E
+```
+
 1. **Scoping.** Agree with the client which targets are in scope (vehicle, component, mobile application, back end, charging infrastructure, development environment), the vehicle model and software versions, and which test cases are excluded. Record the rules of engagement in writing.
 2. **Information gathering.** Collect manuals, wiring diagrams, network architecture, the TARA if one exists, the list of ECUs and their firmware versions, and public research about the platform. When the system is complex, ask the client to walk the testers through the vehicle before testing starts.
 3. **Threat modelling.** Map the in scope assets to the Cyber Mobility Attack Chain (attack vector and vehicle state) and select the OMSP controls that apply. The [checklist](./Checklist.md) can be used as a starting point.
-4. **Testing.** Run the selected test cases. Every test case has an identifier (for example `OMSP-INTNET-02.3`) that must be used in notes, evidence and findings.
+4. **Testing.** Run the selected test cases. Every test case has an identifier (for example `OMSP-v3-INTNET-02.3`) that must be used in notes, evidence and findings, and declares the assessment level it belongs to.
 5. **Analysis and rating.** Rate each finding with the scheme described below.
 6. **Reporting and retest.** Deliver findings with evidence, impact, the affected test case and a recommendation. Retest once fixes are deployed and record the result against the same identifier.
+
+## Assessment levels
+
+Not every assessment has the same depth. OMSP 3 assigns each test case to one of three levels, so that the scope can be agreed in advance and assessments of the same level can be compared.
+
+| Level | Name | Typical access | When to use it |
+|---|---|---|---|
+| L1 | Essential | Black box. The vehicle, the applications and the interfaces available to a normal user, without disassembly. | Minimum for any vehicle, component or service. Quick checks of fleets and procurement. |
+| L2 | Standard | Grey box. Documentation, a test vehicle or bench, diagnostic access, test accounts and firmware images. | Product security testing and evidence for UN R155 type approval and ISO/SAE 21434 validation. |
+| L3 | Advanced | White box. Component teardown, hardware interfaces, radio laboratory, source code and design reviews. | High risk components such as gateways, telematics units, keys, chargers and safety related controllers. |
+
+An assessment at a given level includes every test case of that level and of the levels below it. A control can mix levels, because some of its checks are simple and others need a laboratory.
+
+## UN R155 threat mapping
+
+UN Regulation No. 155 lists in Annex 5, Part A, the threats that manufacturers must consider. Every OMSP control states which of the high level threat categories of that annex it helps to verify, so that the results can be traced to the risk assessment.
+
+| Annex 5 | High level threat category | Main OMSP categories |
+|---|---|---|
+| 4.3.1 | Back end servers related to vehicles in the field | EXTNET, SHARE, CHARGE, BUSLOGIC |
+| 4.3.2 | Vehicle communication channels | INTNET, EXTNET, OPCLOSE, SENSOR, CHARGE |
+| 4.3.3 | Update procedures | EXTNET, TESTENV |
+| 4.3.4 | Unintended human actions facilitating an attack | INFO, SHARE, BUSLOGIC |
+| 4.3.5 | External connectivity and connections | EXTNET, INFO, INTNET, CHARGE |
+| 4.3.6 | Vehicle data and code | CONTROL, INFO, TESTENV |
+| 4.3.7 | Vulnerabilities that could be exploited if not sufficiently protected or hardened | All categories |
 
 ## Rules of engagement and safety
 
@@ -72,37 +124,69 @@ OMSP recommends rating findings in two dimensions and keeping both in the report
 | Operational | Vehicle cannot start, charging service unavailable, fleet cannot be managed. |
 | Privacy | Location history, contacts, messages or identity of drivers exposed. |
 
-Each impact category is rated as Severe, Major, Moderate or Negligible. A finding with a Severe safety impact must be reported to the client immediately, without waiting for the final report.
+Each impact category is rated as Severe, Major, Moderate or Negligible. A finding with a Severe safety impact must be reported to the client immediately, without waiting for the final report. Every control lists the impact categories that its findings usually affect, as a starting point for the rating.
+
+## Reporting a finding
+
+Each finding in the report should contain at least the following fields.
+
+| Field | Content |
+|---|---|
+| Identifier | The versioned test case, for example `OMSP-v3-INTNET-06.2`. |
+| Title | A short description of the weakness. |
+| Target | Vehicle model, component, software version or service. |
+| Level | Assessment level of the test case (L1, L2 or L3). |
+| Description | What was found and under which conditions. |
+| Evidence | The evidence listed in the test case, with timestamps. |
+| Rating | CVSS v4.0 vector and score, and the ISO/SAE 21434 impact per category. |
+| Recommendation | The fix, based on the remediation section of the control. |
+| Retest | Date and result of the retest. |
 
 ## Control format
 
 Every control follows the same structure, so that results from different assessments can be compared.
 
-```markdown
+````markdown
 # [OMSP-CATEGORY-NN] Control name
 
-| Applies to | Attack vector | Vehicle state |
-|---|---|---|
-| Cars, Connected cars, Car sharing, Trains | Physical, Short range, Remote | Stationary, In motion |
+| Attribute | Value |
+|---|---|
+| Applies to | Cars, Connected cars, Car sharing, Trains, Charging infrastructure, Development environment |
+| Attack vector | Physical, Short range, Remote, Supply chain |
+| Vehicle state | Stationary, In motion, Charging, Not applicable |
+| Typical impact | Safety, Financial, Operational, Privacy |
+| UN R155 Annex 5 | 4.3.2, 4.3.7 |
 
 ## Summary
-What the asset is and why it matters.
+How the technology works, how it is usually deployed and why it matters.
+A diagram is added when it helps to understand the architecture or the protocol.
+
+## Threats
+* What an attacker could achieve if the control fails.
 
 ## Test Objectives
 * What the tester must be able to answer at the end of the control.
 
+## Before You Start
+* Access, information, equipment and safety precautions needed.
+
 ## How to Test
 ### OMSP-CATEGORY-NN.1 Test case name
-What to check and how.
+**Level.** L1, L2 or L3
+
+What to check.
+
+**Evidence.** What to record.
 
 **Expected result.** The secure behaviour.
 
 ## Remediation
-How the weakness should be fixed.
 
 ## Tools
 
 ## References
-```
+````
+
+Diagrams are written in [Mermaid](https://mermaid.js.org/), which GitHub renders directly, so that they can be reviewed and changed like the rest of the text.
 
 Contributors adding new controls should use this template and propose them through an issue with the [Add New Content](../.github/ISSUE_TEMPLATE/new_content.md) template.

@@ -1,52 +1,119 @@
 # [OMSP-OPCLOSE-01] Physical key
 
-| Applies to | Attack vector | Vehicle state |
-|---|---|---|
-| Cars, Connected cars, Car sharing, Trains | Physical | Stationary |
+| Attribute | Value |
+|---|---|
+| Applies to | Cars, Connected cars, Car sharing, Trains |
+| Attack vector | Physical |
+| Vehicle state | Stationary |
+| Typical impact | Safety, Financial, Operational |
+| UN R155 Annex 5 | 4.3.2, 4.3.7 |
 
 ## Summary
 
-The traditional way of opening and closing doors is a lock with a key, and one of the oldest ways of bypassing it is a pick, which opens a lock without its key.
+The traditional way of opening and closing doors is a lock with a mechanical key. A tumbler lock only turns when the cuts of the key place every pin or wafer at the right height, and one of the oldest ways of bypassing it is picking, which moves those elements one by one without the key. Locks have become more complex to resist picking, decoding and impressioning, and car manufacturers moved to high security (laser cut) keys and to cylinders that spin freely when they are forced.
 
-Keys and locks have become more complex to resist lockpicking and other techniques. Almost every modern car still has a mechanical lock, at least on the driver's door, as a backup when the electronic key fails. In trains, mechanical locks protect cabs, cabinets and service doors, and many of them use standard keys (such as square or triangular keys) shared by a whole fleet.
+Almost every modern car still has a mechanical lock, at least on the driver's door and often hidden under a cap on the handle, as a backup when the battery of the vehicle or of the electronic key is flat. The mechanical blade is stored inside the key fob or the key card. In these cars the mechanical key should only open the door. Starting the engine must still be authorized by the immobilizer, which authenticates the transponder or the digital key electronically, and the alarm must stay armed until a valid electronic key is detected. Vehicles sold without an immobilizer in some markets showed why this separation matters, when a wave of thefts in 2022 and 2023 used simple tools to turn the ignition of models that relied only on the mechanical lock.
 
-![OMSP](/images/lockpicking.jpg)
+Thieves also bypass locks without touching them. In CAN injection thefts, the attacker reaches the wiring of a headlight or another exterior component, connects a device to the vehicle bus and sends the messages that the smart key unit would send after validating a key, so that the doors unlock and the engine can be started. This works because many body networks still trust any message with the right identifier.
+
+In trains, mechanical locks protect cabs, electrical cabinets, service doors and the local controls of passenger doors. Many of them use standard keys (such as square or triangular keys) shared by a whole fleet or even by several operators, and these keys can be bought easily.
+
+![OMSP](../../images/lockpicking.jpg)
 
 Image from autolockswork.co.uk.
 
+## Threats
+
+* Opening of the vehicle, the boot, the bonnet or a train cab with picking or decoding tools, without leaving visible damage.
+* Starting the vehicle with the mechanical key or a forced ignition when the immobilizer is missing or does not depend on an electronic key.
+* Unlocking and starting the vehicle by injecting messages into wiring that can be reached from outside the cabin.
+* Access to train cabs, cabinets or passenger door controls with generic staff keys.
+* Opening that is not detected by the alarm, which delays the reaction of the owner or the operator.
+
 ## Test Objectives
 
-* Identify every mechanical lock that gives access to the vehicle, its cabin, its engine compartment or its cabinets.
+* Identify every mechanical lock that gives access to the vehicle, its cabin, its engine compartment or its cabinets, and the key each one uses.
 * Determine whether the locks resist common non destructive opening techniques.
-* Determine whether opening with the mechanical key is detected by the alarm.
+* Determine whether opening with the mechanical key is detected by the alarm and whether starting always needs a valid electronic key.
+* Determine whether wiring that can be reached from outside carries the messages that unlock or start the vehicle.
+* In trains, determine whether staff door and cab controls are adequately protected.
+
+## Before You Start
+
+* **Access.** The vehicle, written authorization for each lock that will be tested, and if possible spare lock cylinders for analysis on the bench.
+* **Information.** Location of the mechanical locks and emergency releases, the alarm and immobilizer behavior described in the owner's manual, wiring diagrams of the exterior lights and the body network, and for trains the list of staff key types and the door control architecture.
+* **Equipment.** Lock picking and decoding tools suited to the lock types, an endoscope, a CAN or CAN FD interface for passive monitoring and a stable power supply.
+* **Safety.** Picking tools can damage cylinders, so agree which locks can be tested. Do not remove trim or exterior parts unless the client allows it, and never test train doors or cabs on a train in service.
 
 ## How to Test
 
 ### OMSP-OPCLOSE-01.1 Lock inventory
 
-List the mechanical locks of the vehicle (doors, boot, fuel or charging flap, bonnet release, cabs, cabinets) and the type of key each one uses.
+**Level.** L1
 
-**Expected result.** Locks that protect sensitive areas do not use generic keys shared by many vehicles.
+List the mechanical locks of the vehicle (doors, boot, fuel or charging flap, bonnet release, cabs, cabinets, local door controls) and the type of key each one uses, including emergency releases that can be reached from outside.
+
+**Evidence.** Table of locks with their location, function and key type, with photographs.
+
+**Expected result.** Locks that protect sensitive areas use restricted key profiles that are not shared by many vehicles, and no exterior release bypasses them.
 
 ### OMSP-OPCLOSE-01.2 Non destructive opening
 
-With the client's authorization, check the resistance of the locks to common non destructive techniques, such as picking, decoding and the use of tools that act directly on the door mechanism.
+**Level.** L2
 
-**Expected result.** Locks resist these techniques for the time agreed in the security requirements.
+With the client's authorization, check the resistance of the locks to common non destructive techniques, such as picking, decoding, impressioning and tools that act directly on the door mechanism through the seals or the window.
 
-### OMSP-OPCLOSE-01.3 Alarm behavior
+**Evidence.** Techniques attempted, time spent on each lock and result, with photographs of any visible marks.
 
-Open the vehicle with the mechanical key and check whether the alarm and the immobilizer react as expected.
+**Expected result.** Locks resist these techniques for the time agreed in the security requirements, and the door mechanism cannot be operated from outside.
 
-**Expected result.** Opening with the mechanical key does not disarm the immobilizer, and the alarm sounds unless a valid electronic key is detected in time.
+### OMSP-OPCLOSE-01.3 Alarm and immobilizer behavior
+
+**Level.** L1
+
+Open the vehicle with the mechanical key while no electronic key is nearby and check whether the alarm reacts. Then check whether the vehicle can be started with only the mechanical blade, with the electronic key out of range, or with the electronic key battery removed.
+
+**Evidence.** Behavior of the alarm and of the start function in each case, with timestamps.
+
+**Expected result.** Opening with the mechanical key does not disarm the immobilizer, the alarm sounds unless a valid electronic key is authenticated in time, and the vehicle only starts after the immobilizer has authenticated a valid key (with a backup reader for a key with a flat battery).
+
+### OMSP-OPCLOSE-01.4 Exterior access to the vehicle network
+
+**Level.** L2
+
+Identify wiring that can be reached from outside the locked cabin without visible damage (headlights, wheel arches, mirrors, bumpers, charging port, trailer connector) and check, by passive monitoring, whether it carries the bus that transports unlock requests, key validation results or start authorization. Where the client allows it, check on a bench whether the receiving units accept those messages when they are not authenticated.
+
+**Evidence.** Map of the connectors that can be reached from outside, with the buses and message identifiers observed on each one and the result of the bench check.
+
+**Expected result.** Buses that can be reached from outside do not carry unlock or start authorization messages, or those messages are authenticated (for example with AUTOSAR SecOC) and messages that are not authenticated are rejected. See also [OMSP-INTNET-01](../Internal_Network/OMSP-INTNET-01.md).
+
+### OMSP-OPCLOSE-01.5 Train staff keys and door controls
+
+**Level.** L2
+
+In trains, check which staff keys open cabs, cabinets and the local controls of passenger doors (local opening, door isolation, reset of emergency handles), whether those keys are generic, and whether the use of these controls is shown to the driver and recorded by the train control and monitoring system.
+
+**Evidence.** List of staff controls with the key each one needs, and the indications and log entries produced when each control is used on a stationary test train.
+
+**Expected result.** Controls that can open a door or isolate it from the door loop need a restricted key or an authenticated staff card, their use is shown to the driver and recorded, and no door can be opened from the outside while the train is moving.
 
 ## Remediation
 
-* Use high security locks with restricted key profiles for sensitive areas.
-* Make the immobilizer independent of the mechanical key.
+* Use high security locks with restricted key profiles for sensitive areas and protect the door mechanism against tools inserted through seals and windows.
+* Make starting depend on an immobilizer that authenticates an electronic key, never on the mechanical key alone.
+* Keep the alarm armed after a mechanical opening until a valid electronic key has been authenticated.
+* Do not route unlock and start authorization messages over buses that can be reached from outside the cabin, and authenticate them with SecOC or an equivalent mechanism.
+* In trains, replace generic staff keys with restricted keys or authenticated staff cards for door and cab controls, and record every use.
 
 ## Tools
+
+* [can-utils](https://github.com/linux-can/can-utils), the Linux CAN utilities, to monitor buses that can be reached from outside.
+* [SavvyCAN](https://github.com/collin80/SavvyCAN), a cross platform tool to capture and analyze CAN traffic.
 
 ## References
 
 * ["Awesome Lockpicking". Meitar M. (fabacab)](https://github.com/fabacab/awesome-lockpicking)
+* ["CAN Injection: keyless car theft". Ken Tindell. 2023](https://kentindell.github.io/2023/04/03/can-injection/)
+* "UN Regulation No. 162. Uniform technical prescriptions concerning approval of immobilizers and approval of a vehicle with regard to its immobilizer". UNECE.
+* "UN Regulation No. 163. Uniform provisions concerning the approval of vehicle alarm system and approval of a vehicle with regard to its vehicle alarm system". UNECE.
+* "EN 14752. Railway applications. Bodyside entrance systems for rolling stock". CEN.

@@ -1,4 +1,5 @@
-# OMSP - Open Mobility Security Project
+# OMSP 3. Open Mobility Security Project
+[![OMSP version](https://img.shields.io/badge/OMSP-3.0-1e71b8.svg?style=flat)](./CHANGELOG.md)
 [![Creative Commons License](https://licensebuttons.net/l/by-sa/4.0/88x31.png)](https://creativecommons.org/licenses/by-sa/4.0/ "CC BY-SA 4.0")
 [![Contributions Welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat)](https://github.com/zerolynx/omsp/issues)
 
@@ -11,9 +12,11 @@ OMSP (Open Mobility Security Project) is an open source project that defines a s
 
 OMSP is not a high level generic guide, nor is it limited to the specific systems that have already been covered by other projects. OMSP aims to cover every technical test that can be performed on the systems and subsystems of a vehicle and its environment. In other words, OMSP aims to cover the entire threat landscape that could affect our vehicles.
 
-OMSP is organized in control categories. Each category groups several controls, and each control contains test cases with their own identifier and expected result, so that assessments are repeatable and their results can be compared. OMSP is focused on cars, car sharing platforms, trains and charging infrastructure, connected or not, and we would like to extend it to other vehicles such as motorcycles, electric scooters or even aircraft.
+OMSP is organized in control categories. Each category groups several controls, and each control contains test cases with their own identifier, assessment level, evidence to collect and expected result, so that assessments are repeatable and their results can be compared. OMSP is focused on cars, car sharing platforms, trains and charging infrastructure, connected or not, and we would like to extend it to other vehicles such as motorcycles, electric scooters or even aircraft.
 
-The current version is 1.1. You can [read the document here on GitHub](./document/), starting with the [testing methodology](./document/Methodology.md), or use the [checklist](./document/Checklist.md) during an assessment.
+The current version is **OMSP 3.0**. You can [read the document here on GitHub](./document/), starting with the [testing methodology](./document/Methodology.md), or use the [checklist](./document/Checklist.md) during an assessment.
+
+![OMSP 3 attack surface map](./images/omsp-map.svg)
 
 ## Why OMSP
 
@@ -43,13 +46,27 @@ Based on this chain, OMSP defines control categories, divided into technical con
 
 The Cyber Mobility Attack Chain is complemented with categories that do not affect the vehicle directly but are relevant to its security, such as the environments where on board software is developed and tested, and the electric charging infrastructure.
 
-## What is new in version 1.1
+## Versions and identifiers
 
-* A [testing methodology](./document/Methodology.md) with scoping, safety rules of engagement, attack vectors, vehicle states and a rating scheme aligned with ISO/SAE 21434.
-* A common template for every control, with test objectives, numbered test cases with their expected result, and remediation.
-* Twelve new controls for over the air updates, telematics back ends, V2X, diagnostic protocols, automotive Ethernet, digital keys and ultra wideband, debug interfaces and firmware protection, charging back ends, fleet management platforms, personal data, features on demand and the software supply chain.
-* A [checklist](./document/Checklist.md) with every test case.
-* Updated references to UN Regulations No. 155 and 156, ISO 15118-20, OCPP 2.0.1, the OWASP MASTG and other current standards, and fixed broken links.
+OMSP numbers its versions in the same way as other open testing guides. Minor versions keep every identifier, and major versions can renumber or retire controls. When you cite a test case in a report, use the versioned identifier, for example `OMSP-v3-INTNET-06.2`, so that the finding always points to the text you tested against. The [methodology](./document/Methodology.md#versions-and-identifiers) explains the format.
+
+| Version | Date | Highlights |
+|---|---|---|
+| OMSP 3.0 | December 2026 | Assessment levels, UN R155 threat mapping, evidence for every test case, diagrams and a full technical review. |
+| OMSP 2.0 | December 2026 | Testing methodology, checklist, twelve new controls and a common template. Published as v1.1. |
+| OMSP 1.0 | March 2020 | First public release, published as v1.001. |
+
+## What is new in OMSP 3
+
+* **Assessment levels.** Every test case belongs to level L1 (Essential), L2 (Standard) or L3 (Advanced), so that the depth of an assessment can be agreed and compared.
+* **UN R155 threat mapping.** Every control states which threat categories of Annex 5 of UN Regulation No. 155 it helps to verify, and which impact categories of ISO/SAE 21434 it usually affects.
+* **Evidence.** Every test case says what evidence the tester must collect, besides the expected result.
+* **Better explanations.** Every control explains how the technology works, the main threats and what the tester needs before starting.
+* **Diagrams.** Architecture and protocol diagrams in every category and in many controls, written in Mermaid so that they can be reviewed like the rest of the text.
+* **Technical review.** Every control has been reviewed against the current state of the art, with new test cases and verified references.
+* **Versioned identifiers** for reports and certification evidence, and a reporting template in the [methodology](./document/Methodology.md#reporting-a-finding).
+
+![Test cases by category and level](./images/omsp-coverage.svg)
 
 See the [changelog](./CHANGELOG.md) for details.
 
@@ -63,25 +80,13 @@ See the [changelog](./CHANGELOG.md) for details.
 6. Push to the branch (`git push origin my-new-feature`)
 7. Create a new pull request
 
-New controls must follow the template described in the [methodology](./document/Methodology.md#control-format).
+New controls must follow the template described in the [methodology](./document/Methodology.md#control-format). References must point to primary and verifiable sources, such as standards, regulators, official documentation, academic papers and conference talks.
 
 # Project Team
 
-## Project Leaders
+## Project Leader
 
 - [Juan Antonio Calles](https://x.com/jantonioCalles)
-- [Luis Vázquez](https://x.com/macgruap)
-- [Francisco Palma](https://x.com/1c3t0rm)
-- [Martín Puga](https://www.linkedin.com/in/mpegea)
-
-## Contributors, Editors and Translators
-
-- [Mercedes Muñoz](https://x.com/mikiminoru)
-- [Jesús Alcalde](https://x.com/jalcaldea)
-- [Jorge Escabias](https://x.com/MrSquid25)
-- [Yevheniy Kushch](https://x.com/YevKushch)
-- [David Jiménez](https://x.com/djimenezco)
-- [José Hermoso](https://x.com/_f1lth_)
 
 # Global References
 
@@ -95,3 +100,6 @@ New controls must follow the template described in the [methodology](./document/
 * ["Hacking Connected Cars: Tactics, Techniques, and Procedures". Alissa Knight. 2020. ISBN 978-1-119-49173-6](https://www.wiley.com/en-es/shop/general-introductory-computer-science/hacking-connected-cars-tactics-techniques-and-procedures-p-9781119491736)
 * ["Building your Car Hacking Labs & Car Hacking Community from Scratch". Jay Turla. Slideshare. 2019](https://www.slideshare.net/slideshow/building-your-car-hacking-labs-car-hacking-community-from-scratch/195823766)
 * ["OWASP Mobile Application Security". OWASP](https://mas.owasp.org/)
+* ["OWASP Web Security Testing Guide". OWASP](https://owasp.org/www-project-web-security-testing-guide/)
+* ["Cybersecurity challenges in the uptake of artificial intelligence in autonomous driving". ENISA and JRC. 2021](https://www.enisa.europa.eu/publications/enisa-jrc-cybersecurity-challenges-in-the-uptake-of-artificial-intelligence-in-autonomous-driving)
+* ["Uptane. Securing software updates for automobiles". Uptane](https://uptane.org/)
