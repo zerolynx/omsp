@@ -15,7 +15,7 @@ flowchart LR
     USER["User app"] -- "HTTPS API<br/>SHARE-02.1, SHARE-02.4" --> PLAT["Car sharing platform"]
     OPER["Operator panel and<br/>field staff app<br/>SHARE-02.2"] --> PLAT
     PLAT -- "Cellular link<br/>SHARE-02.3" --> OBU["On board unit<br/>SHARE-01"]
-    PLAT -. "Connected car API" .-> OEM["Manufacturer back end"]
+    PLAT -. "Connected car API<br/>SHARE-02.8" .-> OEM["Manufacturer back end"]
     OEM -.-> TCU["Factory telematics unit"]
     USER -- "Bluetooth virtual key<br/>SHARE-01.3" --> OBU
     CARD["NFC card<br/>SHARE-01.2"] --> OBU

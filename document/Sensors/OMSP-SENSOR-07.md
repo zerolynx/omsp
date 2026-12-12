@@ -34,6 +34,15 @@ flowchart LR
 * A real obstacle that is not detected because the sensor is jammed, saturated or manipulated.
 * Unnecessary emergency braking of a train caused by a fake obstacle.
 * Injection of false object lists into the link between the sensor and the ADAS controller by someone with physical access.
+* Misaligned sensors that place objects in the wrong position without any warning.
+* Ghost objects caused by interference from other vehicles, which also make deliberate spoofing easier.
+
+## Case Studies
+
+* **Reclassified object lost its history (2019).** The NTSB report on the fatal crash of an Uber test vehicle in Tempe in 2018 found that the automated driving system detected the pedestrian 5.6 seconds before impact but classified her as a vehicle, then as an unknown object and as a bicyclist, and that each reclassification discarded the tracking history used to predict her path. The design also precluded emergency braking for collision mitigation. Test case [OMSP-SENSOR-07.4](#omsp-sensor-074-fusion-and-arbitration-logic) checks how fusion handles inconsistent detections.
+* **Phantom braking complaints (2022).** NHTSA opened a preliminary evaluation after 354 complaints of unexpected brake activation at highway speeds in 2021 and 2022 Tesla Model 3 and Model Y vehicles while driver assistance features were in use. Test case [OMSP-SENSOR-07.4](#omsp-sensor-074-fusion-and-arbitration-logic) checks that the vehicle does not take strong actions on unconfirmed objects.
+* **MadRadar (2024).** Researchers from Duke University presented at NDSS a black box attack framework that estimates the configuration of an automotive FMCW radar in real time and uses it to add false objects, hide real ones or shift their position, demonstrated with a software defined radio prototype. Test cases [OMSP-SENSOR-07.2](#omsp-sensor-072-spoofing) and [OMSP-SENSOR-07.6](#omsp-sensor-076-interference-in-dense-traffic) apply.
+* **Spoofing new generation LiDARs (2024).** A measurement study of nine LiDAR models presented at NDSS found that the timing randomization and pulse fingerprinting of new generation LiDARs prevent the synchronized spoofing assumed by earlier research, but that current pulse fingerprinting, designed against interference rather than attacks, does not prevent all spoofing, and identified a new object removal attack that also applies to new generation LiDARs. Test cases [OMSP-SENSOR-07.2](#omsp-sensor-072-spoofing) and [OMSP-SENSOR-07.7](#omsp-sensor-077-lidar-pulse-protection) check these protections.
 
 ## Test Objectives
 
@@ -41,6 +50,7 @@ flowchart LR
 * Determine whether the sensors detect jamming and spoofing.
 * Determine whether the vehicle fuses information from several sensors before acting.
 * Determine whether the link between the sensors and the ADAS controller is protected.
+* Determine whether misalignment and interference are detected, and whether LiDAR pulse protections have been evaluated against attacks.
 
 ## Before You Start
 
@@ -59,6 +69,8 @@ In a controlled environment, check whether interference or strong light saturate
 
 **Evidence.** Conditions of the check, warnings displayed, diagnostic trouble codes and the state of the dependent functions.
 
+**Example.** A table with the columns sensor, interference or light condition applied in the laboratory, time to detection, warning shown, diagnostic trouble code and state of adaptive cruise control and emergency braking. A radar that reports a clear road while it is saturated, without any degradation flag, is a fail.
+
 **Expected result.** The vehicle detects degraded sensors, warns the driver and disables dependent functions safely.
 
 ### OMSP-SENSOR-07.2 Spoofing
@@ -68,6 +80,8 @@ In a controlled environment, check whether interference or strong light saturate
 In a controlled environment, check whether the sensor can be made to report objects that do not exist or to miss objects that do.
 
 **Evidence.** Objects reported by the sensor and by the fusion function, and the reaction of the vehicle.
+
+**Example.** A record per scenario of the objects reported by the radar, the LiDAR, the camera and the fusion function, with the reaction of the vehicle. Strong braking for an object reported only by the radar target simulator and not confirmed by the camera is a fail.
 
 **Expected result.** The vehicle does not brake or steer based on a single sensor without confirmation from others.
 
@@ -79,6 +93,8 @@ On a bench, check whether the ADAS controller authenticates the object lists and
 
 **Evidence.** Description of the sensor links and their protection, and the reaction of the controller in each case.
 
+**Example.** A table with the columns link, protection (none, SecOC, MACsec), result with a modified message, result with a replayed message and result with a delayed message. An object list from the front radar accepted with an invalid or missing authentication code is a fail.
+
 **Expected result.** Sensor messages are authenticated (for example with AUTOSAR SecOC or MACsec), messages that fail verification are discarded, and the controller reports a fault when a sensor stops sending valid data.
 
 ### OMSP-SENSOR-07.4 Fusion and arbitration logic
@@ -89,7 +105,45 @@ In a driving simulator or a hardware in the loop setup, present scenarios in whi
 
 **Evidence.** Scenarios executed, the objects reported by each sensor and the decisions taken.
 
+**Example.** A scenario in which an object crossing the lane changes class between vehicle, bicycle and unknown in consecutive frames, and the fusion function keeps its track and predicts its path, is a pass. A function that discards the history of the object at each change of class, as described in the NTSB report on the Tempe crash, is a fail.
+
 **Expected result.** The fusion function weighs the confidence of each sensor, does not take strong actions on unconfirmed or physically impossible objects, and moves to a degraded mode with a driver warning when sensors cannot be reconciled.
+
+### OMSP-SENSOR-07.5 Misalignment and calibration
+
+**Level.** L2
+
+On a bench or a test vehicle, change the mounting angle of a radar or a LiDAR within the range that a minor impact or a loose bracket could cause, and check whether the vehicle detects the misalignment, warns the driver and limits the dependent functions. Check also whether calibration routines require authenticated diagnostic access.
+
+**Evidence.** Angles applied, time to detection, warnings and diagnostic trouble codes, and the access rights needed to run the calibration routine.
+
+**Example.** A table with the columns sensor, angle applied in degrees, misalignment detected (yes or no), time to detection and functions disabled. A front radar turned by two degrees that keeps feeding emergency braking without any warning is a fail.
+
+**Expected result.** Misalignment beyond the tolerance of the sensor is detected and reported, dependent functions are limited until the sensor is recalibrated, and calibration needs authenticated diagnostic access (see [OMSP-INTNET-06](../Internal_Network/OMSP-INTNET-06.md)).
+
+### OMSP-SENSOR-07.6 Interference in dense traffic
+
+**Level.** L3
+
+In a radar laboratory, expose the radar to the transmissions of other radars of the same and of different models, as in dense traffic, and check whether it detects the interference, how its detections are affected and whether it reports degradation instead of producing ghost objects.
+
+**Evidence.** Interference scenarios, detections reported by the radar, interference flags and the reaction of the dependent functions.
+
+**Example.** Ghost objects that appear only when a second radar of the same model transmits nearby, without any interference flag, show that the radar does not use randomized waveforms or interference detection, which also makes deliberate spoofing easier.
+
+**Expected result.** The radar uses waveform randomization and interference detection and mitigation, ghost objects are suppressed or flagged, and degraded performance is reported to the fusion function.
+
+### OMSP-SENSOR-07.7 LiDAR pulse protection
+
+**Level.** L3
+
+With the supplier documentation and laboratory measurements, check whether the LiDAR uses laser timing randomization or pulse fingerprinting, whether these features were designed and evaluated against deliberate spoofing and removal and not only against interference, and how the LiDAR reports returns that it cannot validate.
+
+**Evidence.** Description of the security related features of the LiDAR, the results of the supplier evaluation or of the laboratory check, and the behavior of the point cloud and the detections under controlled interference.
+
+**Example.** A supplier statement that pulse fingerprinting exists, without any evaluation against spoofing or removal, is weak evidence, because research published in 2024 found that fingerprinting designed against interference did not prevent all spoofing.
+
+**Expected result.** The LiDAR uses timing randomization or pulse fingerprinting with enough randomness for security, its resistance to injection and removal has been evaluated, and returns that fail validation are discarded and reported.
 
 ## Remediation
 
@@ -97,6 +151,8 @@ In a driving simulator or a hardware in the loop setup, present scenarios in whi
 * Detect interference and use waveforms that resist it, such as randomized chirps.
 * Authenticate the messages between sensors and the ADAS controller.
 * Validate fusion and arbitration logic with adversarial scenarios, following ISO 21448.
+* Detect sensor misalignment and require authenticated diagnostics for calibration.
+* Evaluate LiDAR timing randomization and pulse fingerprinting against deliberate spoofing and removal, not only against interference.
 
 ## Tools
 
@@ -113,4 +169,7 @@ In a driving simulator or a hardware in the loop setup, present scenarios in whi
 * ["Towards Robust LiDAR-based Perception in Autonomous Driving: General Black-box Adversarial Sensor Attack and Countermeasures". Jiachen Sun and others. USENIX Security. 2020](https://www.usenix.org/conference/usenixsecurity20/presentation/sun)
 * ["You Can't See Me: Physical Removal Attacks on LiDAR-based Autonomous Vehicles Driving Frameworks". Yulong Cao and others. USENIX Security. 2023](https://www.usenix.org/conference/usenixsecurity23/presentation/cao)
 * ["MadRadar: A Black-Box Physical Layer Attack Framework on mmWave Automotive FMCW Radars". David Hunt and others. NDSS. 2024](https://www.ndss-symposium.org/ndss-paper/madradar-a-black-box-physical-layer-attack-framework-on-mmwave-automotive-fmcw-radars/)
+* ["LiDAR Spoofing Meets the New-Gen: Capability Improvements, Broken Assumptions, and New Attack Strategies". Takami Sato, Yuki Hayakawa, Ryo Suzuki, Yohsuke Shiiki, Kentaro Yoshioka and Qi Alfred Chen. NDSS. 2024](https://www.ndss-symposium.org/ndss-paper/lidar-spoofing-meets-the-new-gen-capability-improvements-broken-assumptions-and-new-attack-strategies/)
+* ["Collision Between Vehicle Controlled by Developmental Automated Driving System and Pedestrian, Tempe, Arizona, March 18, 2018". NTSB/HAR-19/03. National Transportation Safety Board. 2019](https://www.ntsb.gov/investigations/AccidentReports/Reports/HAR1903.pdf)
+* ["ODI Resume. Investigation PE22-002. Unexpected Brake Activation". NHTSA Office of Defects Investigation. 2022](https://static.nhtsa.gov/odi/inv/2022/INOA-PE22002-4385.PDF)
 * ["Cybersecurity Challenges in the Uptake of Artificial Intelligence in Autonomous Driving". ENISA and JRC. 2021](https://www.enisa.europa.eu/publications/enisa-jrc-cybersecurity-challenges-in-the-uptake-of-artificial-intelligence-in-autonomous-driving)

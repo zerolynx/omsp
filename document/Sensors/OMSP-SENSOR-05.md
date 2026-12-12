@@ -38,6 +38,15 @@ sequenceDiagram
 * Malformed telegrams that crash or compromise the on board unit.
 * Forged or replayed radio messages if the EuroRadio protection or the key management is weak.
 * Unnecessary emergency braking that disrupts operation.
+* Emergency stops caused by unauthenticated commands of legacy train radio systems.
+* Wrong telegrams written to balises through programming tools that are not controlled.
+
+## Case Studies
+
+* **EuroRadio message authentication (2017).** Researchers from the University of Birmingham showed that the EuroRadio MAC, a 64 bit MAC based on DES, can produce collisions and that, combined with weaknesses in the application protocol, a collision would let an attacker forge train control messages. They judged the risk as not immediate for current traffic volumes and proposed alternative MAC algorithms. Test case [OMSP-SENSOR-05.4](#omsp-sensor-054-radio-messages-and-key-management) checks the protection of radio messages and the key management.
+* **Balise data integrity (2019).** A study published in ACM Transactions on Cyber-Physical Systems noted that balises such as Eurobalises were not designed with security in mind, used high fidelity simulation to study data integrity attacks on balise transmission, and proposed a lightweight cryptographic protection of the location information together with a speed controller that limits the impact of attacks. Test cases [OMSP-SENSOR-05.1](#omsp-sensor-051-data-integrity) and [OMSP-SENSOR-05.2](#omsp-sensor-052-plausibility) check the equivalent safeguards in the on board unit.
+* **Radio stop commands in Poland (2023).** More than 20 trains in Poland were stopped in August 2023 by broadcasts of the radio stop command of the analogue VHF train radio, which has no encryption or authentication, so that the command could be sent with about 30 dollars of equipment. The national plan was to move almost entirely to GSM based radio, which has encryption and authentication. Test case [OMSP-SENSOR-05.6](#omsp-sensor-056-legacy-train-radio-commands) checks legacy commands of this kind.
+* **Systematic ERTMS risk analysis (2026).** A risk analysis of ERTMS published on arXiv concluded that legacy technologies such as Eurobalises and GSM-R introduce vulnerabilities that persist in minimal deployments, in deployments with optional safety measures and in future systems such as FRMCS, and identified the full transition to ETCS Level 2 as the most significant improvement. Test cases [OMSP-SENSOR-05.1](#omsp-sensor-051-data-integrity) and [OMSP-SENSOR-05.4](#omsp-sensor-054-radio-messages-and-key-management) cover these interfaces.
 
 ## Test Objectives
 
@@ -45,6 +54,7 @@ sequenceDiagram
 * Determine whether the on board unit verifies the integrity and plausibility of the data received.
 * Determine whether malformed data can affect the on board unit.
 * Determine whether radio messages and lineside electronic units are adequately protected.
+* Determine whether legacy radio commands and balise programming tools are protected or monitored.
 
 ## Before You Start
 
@@ -63,6 +73,8 @@ On a test bench, check whether the on board unit verifies the integrity of beaco
 
 **Evidence.** Scenarios executed, telegrams presented and the reactions of the on board unit recorded in its logs.
 
+**Example.** A table with one row per bench scenario (balise group missing, group in the wrong order, unlinked group, group with a duplicated identity), the telegrams presented, the reaction required by the specification and the reaction recorded in the log of the on board unit. A scenario in which the unit silently accepts an unlinked group and changes the speed profile is a fail.
+
 **Expected result.** The on board unit detects unexpected or missing beacons and reacts with the safe reaction defined by the system specification.
 
 ### OMSP-SENSOR-05.2 Plausibility
@@ -72,6 +84,8 @@ On a test bench, check whether the on board unit verifies the integrity of beaco
 Check whether the on board unit compares the information received with the information it already has (route, position, speed restrictions, movement authority).
 
 **Evidence.** Scenarios with information that contradicts previous data, and the reaction of the on board unit.
+
+**Example.** A pass rejects, on the bench, a balise telegram that announces a speed restriction that contradicts the movement authority received by radio, applies the most restrictive information and records the event. Accepting the less restrictive value is a fail.
 
 **Expected result.** Implausible information is rejected and reported.
 
@@ -83,6 +97,8 @@ On a test bench, send malformed telegrams and check the robustness of the on boa
 
 **Evidence.** Types of malformed telegrams used, behavior of the on board unit and its logs.
 
+**Example.** A table with the columns type of malformed telegram (wrong length, invalid variable values, inconsistent packet headers, wrong coding), number of cases, reaction of the unit and entries in its log. A restart of the on board unit, or a loss of supervision without the defined reaction, is a fail.
+
 **Expected result.** Malformed data is rejected without affecting the operation of the unit.
 
 ### OMSP-SENSOR-05.4 Radio messages and key management
@@ -92,6 +108,8 @@ On a test bench, send malformed telegrams and check the robustness of the on boa
 Check that messages from the radio block centre are protected by the EuroRadio safety layer, that the keys are unique per on board unit and radio block centre pair, how they are distributed and renewed, and how the on board unit reacts when balise and radio information disagree.
 
 **Evidence.** Key management procedure, key validity periods, and the reaction of the on board unit to modified or replayed radio messages and to contradictory information on the bench.
+
+**Example.** Key management evidence with the columns key identifier, on board unit, radio block centre, start of validity, end of validity and renewal method, together with a bench log showing that modified and replayed radio messages were rejected and the session was released.
 
 **Expected result.** Radio messages with a wrong authentication code are rejected, keys are managed through a key management centre and renewed according to the policy, and contradictions between balise and radio information lead to the safe reaction defined by the specification.
 
@@ -105,12 +123,38 @@ When the infrastructure is in scope, check the physical protection of the linesi
 
 **Expected result.** Cabinets are locked and monitored, configurations are verified before use, and the unit only drives balises from authenticated inputs of the signalling system.
 
+### OMSP-SENSOR-05.6 Legacy train radio commands
+
+**Level.** L2
+
+Where trains still use analogue train radio or other legacy systems, identify the commands that can affect train movement (for example a general emergency stop), and check whether they are authenticated, how the train and the driver react to them, whether the operator can detect and locate abusive transmissions, and whether there is a migration plan.
+
+**Evidence.** List of legacy commands and their effect, the documented reaction of the train, the monitoring arrangements of the operator and the migration plan, reviewed with the operator and, where agreed, observed on a test train in a depot with a cabled or shielded setup.
+
+**Example.** An analogue radio stop command that applies the emergency brake on any train that receives it, with no authentication, no record of its source and no monitoring by the operator, is a finding even if migration to a digital radio is planned.
+
+**Expected result.** Commands that affect train movement are authenticated, or their abuse is detected, recorded and located quickly, operational procedures limit the disruption, and legacy systems have a dated migration plan.
+
+### OMSP-SENSOR-05.7 Balise programming and maintenance tools
+
+**Level.** L3
+
+When the infrastructure is in scope, check how balise telegrams and lineside electronic unit configurations are produced and loaded, who can use the programming tools, whether programming a balise requires authorization, and whether the installed telegrams are verified against the engineering data after installation and periodically.
+
+**Evidence.** Description of the engineering and programming process, the access controls of the programming tools, and the records of the verification of installed telegrams.
+
+**Example.** A programming tool that can write any telegram to a balise without user authentication, with no record of which telegram was written and no later check against the engineering data, is a fail.
+
+**Expected result.** Programming tools are restricted to authorized staff and record every operation, telegrams are generated from controlled engineering data, and installed telegrams are verified after installation and during maintenance inspections.
+
 ## Remediation
 
 * Use beacon linking and plausibility checks, and engineer balise groups according to the specifications.
 * Validate all data received from beacons before processing it.
 * Protect radio messages with the EuroRadio safety layer and manage keys through a key management centre with regular renewal.
 * Protect lineside electronic units physically and logically, following CLC/TS 50701 and IEC 62443.
+* Authenticate legacy radio commands that affect train movement or monitor their abuse, and plan the migration of legacy systems.
+* Restrict balise programming tools and verify installed telegrams against the engineering data.
 
 ## Tools
 
@@ -122,7 +166,10 @@ When the infrastructure is in scope, check the physical protection of the linesi
 * ["Control Command and Signalling TSI". European Union Agency for Railways](https://www.era.europa.eu/domains/technical-specifications-interoperability/control-command-and-signalling-tsi_en)
 * ["Railway Cybersecurity". ENISA. 2020](https://www.enisa.europa.eu/publications/railway-cybersecurity)
 * ["CYRail Recommendations on cybersecurity of rail signalling and communication systems". CYRail Consortium. 2018 (archived)](http://web.archive.org/web/20240614150331/https://cyrail.eu/IMG/pdf/final_recommendations_cyrail.pdf)
-* "An Attack Against Message Authentication in the ERTMS Train to Trackside Communication Protocols". Tom Chothia, Mihai Ordean, Joeri de Ruiter and Richard J. Thomas. ACM AsiaCCS. 2017.
+* ["An Attack Against Message Authentication in the ERTMS Train to Trackside Communication Protocols". Tom Chothia, Mihai Ordean, Joeri de Ruiter and Richard J. Thomas. ACM AsiaCCS. 2017](https://doi.org/10.1145/3052973.3053027)
+* ["Data Integrity Threats and Countermeasures in Railway Spot Transmission Systems". Hoon Wei Lim, William G. Temple, Bao Anh N. Tran, Binbin Chen, Zbigniew Kalbarczyk and Jianying Zhou. ACM Transactions on Cyber-Physical Systems. 2019](https://doi.org/10.1145/3300179)
+* ["The Cheap Radio Hack That Disrupted Poland's Railway System". Andy Greenberg. WIRED. 2023](https://www.wired.com/story/poland-train-radio-stop-attack/)
+* ["Systematic Cybersecurity Risk Analysis of European Rail Traffic Management System". Kacper Darowski, Sebastian N. Peters and Lukas Lautenschlager. arXiv. 2026](https://arxiv.org/abs/2606.11839)
 * "UNISIG SUBSET-026. System Requirements Specification". ERA.
 * "UNISIG SUBSET-036. FFFIS for Eurobalise". ERA.
 * "CLC/TS 50701:2023. Railway applications. Cybersecurity". CENELEC.

@@ -42,6 +42,13 @@ sequenceDiagram
 * Entitlements are copied from one vehicle to another.
 * A feature that changes the behavior of the vehicle is enabled or disabled while driving.
 * A previous owner keeps access to the vehicle or to its subscriptions after a sale, or a new owner loses features that belong to the vehicle.
+* Older or foreign market software is installed to obtain features that the current software protects.
+
+## Case Studies
+
+* **Paid features unlocked on the infotainment computer (2023).** Werling and colleagues presented at Black Hat USA 2023 a voltage fault injection attack on the infotainment processor of an electric vehicle that gave them root access, showed that the vehicle configuration kept by the gateway listed paid features, unlocked rear seat heaters because that setting was not protected by a signature in the firmware version they studied, and extracted the credentials that identify the vehicle to the back end. Test cases [OMSP-BUSLOGIC-02.1](#omsp-buslogic-021-entitlement-storage) and [OMSP-BUSLOGIC-02.8](#omsp-buslogic-028-consistency-between-entitlements-and-vehicle-configuration) target this weakness.
+* **Paid features removed after a resale (2020).** Electrek reported that a manufacturer sold a used vehicle with advanced driver assistance features to a dealer, then ran a remote audit that removed those features because it considered they had not been paid for, after the vehicle had been resold with the features on its sticker. Test cases [OMSP-BUSLOGIC-02.3](#omsp-buslogic-023-transfer-and-change-of-ownership) and [OMSP-BUSLOGIC-02.8](#omsp-buslogic-028-consistency-between-entitlements-and-vehicle-configuration) check that ownership rules are defined and that changes to entitlements are applied consistently.
+* **Remote commands without an active subscription (2024).** Sam Curry and colleagues found that flaws in a dealer portal of a manufacturer allowed remote control of key functions of vehicles from their licence plate, whether or not the vehicle had an active connected services subscription, and allowed the attacker to add themselves as an invisible second user. Test cases [OMSP-BUSLOGIC-02.2](#omsp-buslogic-022-subscription-lifecycle), [OMSP-BUSLOGIC-02.3](#omsp-buslogic-023-transfer-and-change-of-ownership) and [OMSP-BUSLOGIC-02.9](#omsp-buslogic-029-entitlement-checks-in-back-end-services) detect these gaps.
 
 ## Test Objectives
 
@@ -49,6 +56,7 @@ sequenceDiagram
 * Determine whether a feature can be enabled, extended or transferred without a valid entitlement.
 * Determine whether entitlements are bound to a single vehicle and survive resets only when valid.
 * Determine whether features are activated and deactivated only in a safe vehicle state.
+* Determine whether the back end enforces entitlements for its own services and detects vehicles whose configuration does not match their entitlements.
 
 ## Before You Start
 
@@ -67,6 +75,8 @@ Identify where entitlements are stored on the vehicle (configuration files, ECU 
 
 **Evidence.** Location and format of the entitlements, the verification observed and the result of presenting a modified entitlement on a bench.
 
+**Example.** A table with one row per feature and columns for where its entitlement is stored, whether it is signed, which control unit verifies it, when it is verified and the result of the bench test with a modified copy. A feature flag stored in a configuration item without a signature is a Fail.
+
 **Expected result.** Entitlements are signed by the back end, bound to the vehicle identity and verified every time the feature is used, with verification keys protected by the hardware of the control unit.
 
 ### OMSP-BUSLOGIC-02.2 Subscription lifecycle
@@ -76,6 +86,8 @@ Identify where entitlements are stored on the vehicle (configuration files, ECU 
 Activate a trial or a subscription, let it expire or cancel it, and check whether the feature remains available, including when the vehicle stays offline after the end date or its clock is changed through the user interface.
 
 **Evidence.** State of the feature at each step of the lifecycle and in each offline scenario.
+
+**Example.** A table with one row per step (trial active, trial expired online, subscription cancelled, vehicle offline for 30 days after expiry, clock moved back through the settings menu) and columns for the expected and observed state of the feature.
 
 **Expected result.** The feature is disabled when the entitlement ends. Offline grace periods are limited and documented, and they do not depend on a clock that the user can change.
 
@@ -87,6 +99,8 @@ Check whether an entitlement can be replayed on another vehicle, and what happen
 
 **Evidence.** Result of presenting the entitlement of one vehicle to another, and the state of accounts and data after a change of ownership.
 
+**Example.** After a test change of ownership, the previous owner account still sees the vehicle location and can send remote commands, or the new owner loses a feature that the published terms attach to the vehicle. Either observation is a Fail.
+
 **Expected result.** Entitlements cannot be reused on a different vehicle, a change of ownership revokes the access of the previous owner and deletes or separates the data, and features bought for the vehicle remain available to the new owner according to the published terms.
 
 ### OMSP-BUSLOGIC-02.4 Purchase flow
@@ -96,6 +110,16 @@ Check whether an entitlement can be replayed on another vehicle, and what happen
 Review the purchase flow in the mobile application, the web shop and the vehicle, looking for prices calculated on the client, receipts that can be reused, missing validation on the server and race conditions between purchase, refund and activation.
 
 **Evidence.** Requests of the purchase flow and the result of each manipulation.
+
+**Example.** An excerpt with placeholder identifiers where the store accepts a price sent by the client is a Fail, because the entitlement is created for less than the published price.
+
+```http
+POST /store/v1/orders HTTP/1.1
+{"vin":"<test VIN>","feature":"FEATURE-A","price":0.01,"currency":"EUR"}
+
+HTTP/1.1 201 Created
+{"order":"ORD-0001","status":"paid","entitlement":"granted"}
+```
 
 **Expected result.** Prices and entitlements are decided only by the back end, receipts are validated with the payment provider, and a refund or a cancelled payment revokes the entitlement.
 
@@ -117,7 +141,41 @@ Check what happens when an entitlement for a feature that affects the behavior o
 
 **Evidence.** Behavior of the vehicle and the messages shown to the driver in each case, recorded on a bench or on a closed test track.
 
+**Example.** A power upgrade that expires while the vehicle is accelerating on a closed test track and reduces the available torque at once, without any prior message to the driver, is a Fail.
+
 **Expected result.** Changes are applied only when the vehicle is in a safe state, for example at the next ignition cycle, and the driver is informed in advance.
+
+### OMSP-BUSLOGIC-02.7 Software downgrade and market variants
+
+**Level.** L3
+
+On a bench, check whether a control unit accepts an older software version or the software of another market or trim level, and whether doing so enables features that the current software protects or bypasses the entitlement checks, following [OMSP-EXTNET-05](../External_Network/OMSP-EXTNET-05.md) for the update process.
+
+**Evidence.** Versions and variants tried, the result of each installation attempt, and the features available afterwards.
+
+**Expected result.** Control units refuse older versions with known weaknesses and software that does not match the vehicle variant, and entitlement checks do not depend on the software version installed.
+
+### OMSP-BUSLOGIC-02.8 Consistency between entitlements and vehicle configuration
+
+**Level.** L2
+
+Check whether the back end compares the configuration and the features reported by each vehicle with its entitlement records, how differences are detected, who reviews them, how the owner is informed, and how corrections are applied to the vehicle.
+
+**Evidence.** Description of the reconciliation process, the result of a test vehicle with a feature enabled without entitlement, and the notification and correction that followed.
+
+**Example.** A table with one row per test vehicle and columns for the features reported by the vehicle, the features in the entitlement records, the differences found, the time until detection and the action taken.
+
+**Expected result.** Differences between the vehicle configuration and the entitlements are detected, reviewed and logged, owners are informed before a feature is removed, and corrections are applied through the software update management system in a safe vehicle state.
+
+### OMSP-BUSLOGIC-02.9 Entitlement checks in back end services
+
+**Level.** L1
+
+For services delivered by the back end, such as remote commands, live traffic, stolen vehicle tracking or premium connectivity, check whether the back end verifies the subscription of the vehicle and the authorization of the user on every request, including requests from dealer, partner and support portals.
+
+**Evidence.** Requests to each service for a test vehicle without an active subscription, from the user app and from each portal in scope, and the responses.
+
+**Expected result.** Every back end service checks the entitlement of the vehicle and the authorization of the requester on the server, whatever portal or API the request comes from, and requests without a valid entitlement are rejected and logged.
 
 ## Remediation
 
@@ -127,6 +185,9 @@ Check what happens when an entitlement for a feature that affects the behavior o
 * Protect the coding of features with authenticated diagnostics and cross check it with the entitlement.
 * Apply activation and deactivation only in a safe vehicle state and manage them through the software update management system.
 * Define and implement the rules for change of ownership.
+* Protect control units against downgrade and against software of other variants.
+* Reconcile vehicle configurations with entitlement records and inform owners before any change.
+* Check entitlements on the server for every back end service and portal.
 
 ## Tools
 
@@ -140,3 +201,5 @@ Check what happens when an entitlement for a feature that affects the behavior o
 * ["API6:2023 Unrestricted Access to Sensitive Business Flows". OWASP. 2023](https://api-security.owasp.org/editions/2023/en/0xa6-unrestricted-access-to-sensitive-business-flows/)
 * ["OWASP Mobile Application Security Testing Guide (MASTG)". OWASP](https://mas.owasp.org/MASTG/)
 * ["UN Regulation No 156. Uniform provisions concerning the approval of vehicles with regards to software update and software updates management system". UNECE, published in the Official Journal of the European Union. 2021](https://eur-lex.europa.eu/eli/reg/2021/388/oj)
+* ["Tesla takes away Autopilot from used Model S sold through dealer". Fred Lambert. Electrek. 2020](https://electrek.co/2020/02/07/tesla-takes-away-autopilot-used-car-sold-dealer/)
+* ["Hacking Kia. Remotely Controlling Cars With Just a License Plate". Sam Curry et al. 2024](https://samcurry.net/hacking-kia)

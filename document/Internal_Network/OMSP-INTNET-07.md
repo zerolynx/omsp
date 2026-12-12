@@ -35,6 +35,14 @@ flowchart LR
 * Manipulation of time synchronization, which disturbs sensor fusion and time based freshness values.
 * Flooding of the backbone or of a sensor link to delay safety relevant traffic.
 * Access to diagnostic or development services exposed on the Ethernet network.
+* Injection, delay or replay of camera and other sensor streams carried over IP, which can make driver assistance functions react to events that did not happen.
+* Silent disruption of a 10BASE-T1S multidrop segment by an added node, or battery drain by keeping the network awake while the vehicle is parked.
+
+## Case Studies
+
+* **Man in the middle on SOME/IP services (2021).** A formal and practical analysis presented at ARES found man in the middle attacks on SOME/IP in which an attacker poses as a server or as a client, for both request and response and publish and subscribe communication, and showed that they work even when link layer security is in place. The authors proposed extensions for the authentication and authorization of service offers and subscriptions. Test case [OMSP-INTNET-07.2](#omsp-intnet-072-service-discovery) checks who may offer and consume each service.
+* **Spoofing of gPTP time synchronization (2023).** Researchers built two real gPTP testbeds and showed that a common implementation practice opens the door to spoofing attacks on the time synchronization of automotive Ethernet, with a high risk of destabilizing the functions that depend on it. Test case [OMSP-INTNET-07.4](#omsp-intnet-074-time-synchronization) checks which ports may act as time master and whether time jumps are detected.
+* **Camera spoofing on the in-vehicle IP network (2024).** Researchers showed that an attacker on the IP network between a camera and the driver assistance logic can inject images of stop signs or red lights into the video stream so that the function stops the car, and evaluated protocol based and video based detectors against the attack. Test cases [OMSP-INTNET-07.1](#omsp-intnet-071-topology), [OMSP-INTNET-07.3](#omsp-intnet-073-device-admission) and [OMSP-INTNET-07.7](#omsp-intnet-077-integrity-of-sensor-and-media-streams) check whether such streams are protected and whether foreign frames are detected.
 
 ## Test Objectives
 
@@ -43,6 +51,7 @@ flowchart LR
 * Determine whether a device connected to a link can join the network.
 * Determine whether switches enforce filtering and rate limits.
 * Determine whether time synchronization can be manipulated.
+* Determine whether sensor streams, 10BASE-T1S segments and network wake up are protected against foreign nodes.
 
 ## Before You Start
 
@@ -61,6 +70,15 @@ Using a media converter or a network tap, capture traffic on each accessible lin
 
 **Evidence.** Captures per link and a table of hosts, VLANs and protocols observed.
 
+**Example.** An extract of the topology table. The second row is a finding, because a camera stream used by driver assistance travels without MACsec or any other protection.
+
+```text
+Link                  VLAN   Hosts            Protocols                     MACsec
+Front zone to HPC     10     ZoneFront, HPC   SOME/IP, gPTP, IEEE 1722 CAN  GCM-AES-128
+Front camera to HPC   none   Camera, HPC      Video stream                  None
+HPC to telematics     40     HPC, TCU         TLS, DoIP                     None, filtered by firewall
+```
+
 **Expected result.** The topology matches the documentation, and links carrying safety relevant traffic are protected with MACsec.
 
 ### OMSP-INTNET-07.2 Service discovery
@@ -70,6 +88,8 @@ Using a media converter or a network tap, capture traffic on each accessible lin
 Identify the SOME/IP and other services offered on each segment, and check whether a test client can subscribe to events or call methods without authorization, and whether a test device can announce a service that is already offered by a legitimate unit.
 
 **Evidence.** List of services with their identifiers and the result of the subscription, method call and service offer tests.
+
+**Example.** A test device on the backbone offers the same service instance as the front zonal controller, and the central computer subscribes to it and starts using its events. The result is Fail, because neither the switch nor the receiver restricts which node may offer the service.
 
 **Expected result.** Access to services is restricted by the switch configuration and, for sensitive services, by authentication. Offers from unauthorized devices are ignored.
 
@@ -90,6 +110,8 @@ Insert a device in a link and check whether it can communicate with other units,
 On a bench, check whether a device can announce itself as the time master or send synchronization messages that change the time of other units, and whether time jumps are detected.
 
 **Evidence.** gPTP messages sent and the time offsets observed in the receivers.
+
+**Example.** On a bench, a zonal controller accepts synchronization messages from a port that is not configured as a master port, its clock jumps by 200 milliseconds and sensor fusion keeps running without any warning or event. The result is Fail.
 
 **Expected result.** Only the designated time master is accepted on each port, gPTP traffic is protected, and time jumps are detected and handled safely.
 
@@ -113,6 +135,42 @@ Review with the client the MACsec deployment. Check the cipher suites, whether f
 
 **Expected result.** Links use GCM-AES with keys unique per vehicle stored in an HSM, replay protection is enabled, and a link without a valid key agreement does not carry traffic in clear text.
 
+### OMSP-INTNET-07.7 Integrity of sensor and media streams
+
+**Level.** L2
+
+Identify the camera, radar and audio and video streams carried over Ethernet (IEEE 1722, RTP or proprietary protocols) that feed driver assistance functions or the driver displays, and check whether their frames are authenticated per link or end to end, whether the receiver detects inserted, delayed or repeated frames, and whether the function degrades safely when the stream cannot be trusted.
+
+**Evidence.** List of streams with protocol, protection and consumers, and the reaction of the receiver on a bench to delayed, repeated and foreign frames.
+
+**Example.** A rear camera stream without MACsec or stream authentication, whose receiver displays frames from any source that uses the right stream identifier, fails for both the parking function and the driver display.
+
+**Expected result.** Streams that feed safety relevant functions are protected with MACsec or stream authentication, the receiver checks their source and freshness, and anomalies lead to a defined degraded mode and a security event.
+
+### OMSP-INTNET-07.8 10BASE-T1S segments
+
+**Level.** L2
+
+On 10BASE-T1S multidrop segments at the edge of the network, identify the nodes and their PLCA node identifiers. On a bench, check whether an added node can transmit, use the identifier of a legitimate node or disturb the transmit opportunities of the others, whether the zonal controller detects it, and whether the traffic of the edge nodes is authenticated with MACsec, where a profile for the segment exists, or with SecOC.
+
+**Evidence.** List of nodes with PLCA identifiers and functions, the reaction of the segment and of the zonal controller to the added node, and the protection of the traffic.
+
+**Example.** A table with the columns node, PLCA identifier, MAC address, functions and protection. A segment in which an added node with a duplicate identifier silences the exterior lighting node without any event in the zonal controller is a finding.
+
+**Expected result.** The traffic of edge nodes is authenticated, unknown nodes and duplicate identifiers are detected and reported, and the zonal controller keeps the functions of the segment in a defined state when it misbehaves.
+
+### OMSP-INTNET-07.9 Network management and wake up
+
+**Level.** L2
+
+Check how Ethernet links and segments are woken up and put to sleep (OPEN Alliance sleep and wake up specifications, wake up over the data line, AUTOSAR network management), and whether a device connected to a link can keep the network awake or wake it repeatedly while the vehicle is parked, and whether this is detected.
+
+**Evidence.** Wake up sources, the time to reach sleep with and without a device sending wake up requests, and the quiescent current of the vehicle.
+
+**Example.** With a test device sending a wake up request every few minutes, the backbone never reaches sleep and the quiescent current stays far above its specification, while no event is recorded. The result is Fail, because the battery can be drained without any trace.
+
+**Expected result.** Only authorized nodes can wake the network, repeated or unexpected wake ups are limited and recorded, and the vehicle reaches its sleep state within the specified time.
+
 ## Remediation
 
 * Use MACsec on links that carry safety relevant traffic, with per vehicle keys and a link that fails closed.
@@ -120,6 +178,8 @@ Review with the client the MACsec deployment. Check the cipher suites, whether f
 * Restrict SOME/IP service discovery with switch rules and authenticate and authorize sensitive services with SecOC, TLS or IPsec.
 * Accept time synchronization only from the designated master ports, monitor time jumps, and do not rely only on time for freshness.
 * Disable development services on the Ethernet network in production.
+* Protect camera and other sensor streams with MACsec or stream authentication, and let the receiver detect foreign, delayed or repeated frames.
+* Authenticate the traffic of 10BASE-T1S edge nodes, monitor PLCA identifiers and unknown nodes, and limit and record unexpected wake up requests.
 
 ## Tools
 
@@ -136,5 +196,10 @@ Review with the client the MACsec deployment. Check the cipher suites, whether f
 * ["IEEE 802.1X-2020 Port-Based Network Access Control". IEEE](https://standards.ieee.org/ieee/802.1X/7345/)
 * ["IEEE 802.1AS-2020 Timing and Synchronization for Time-Sensitive Applications". IEEE](https://standards.ieee.org/ieee/802.1AS/7121/)
 * ["OPEN Alliance". OPEN Alliance SIG](https://opensig.org/)
+* ["Automotive MACsec Specification". OPEN Alliance. 2025](https://opensig.org/wp-content/uploads/2025/05/Automotive-MACsec-Specification-v1.0.pdf)
+* ["10BASE-T1S Sleep/Wake-Up Specification". OPEN Alliance. 2026](https://opensig.org/wp-content/uploads/2024/01/10BASE-T1S-Sleep-Wake-up-Specification_v1-1_final-1.pdf)
+* ["Analyzing and Securing SOME/IP Automotive Services with Formal and Practical Methods". Daniel Zelle, Timm Lauser, Dustin Kern and Christoph Krauß. International Conference on Availability, Reliability and Security (ARES). 2021](https://doi.org/10.1145/3465481.3465748)
+* ["Assessing the Impact of Attacks on an Automotive Ethernet Time Synchronization Testbed". Mahdi Fotouhi, Alessio Buscemi, Abdelwahab Boualouache, Florian Jomrich, Christian Koebel and Thomas Engel. IEEE Vehicular Networking Conference (VNC). 2023](https://orbilu.uni.lu/handle/10993/54722)
+* ["STOP! Camera Spoofing via the in-Vehicle IP Network". Dror Peri and Avishai Wool. arXiv. 2024](https://arxiv.org/abs/2410.05417)
 * ["Security Analysis and Improvement of Vehicle Ethernet SOME/IP Protocol". Jinze Du, Rui Tang and Tao Feng. Sensors. 2022](https://www.mdpi.com/1424-8220/22/18/6792)
 * "ISO 21111-1:2020 Road vehicles. In-vehicle Ethernet. Part 1, General information and definitions". ISO.

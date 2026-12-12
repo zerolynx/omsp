@@ -2,6 +2,27 @@
 
 OMSP numbers its versions in the same way as other open testing guides. Minor versions keep every identifier, and major versions can renumber or retire controls.
 
+## OMSP 3.1 (December 2026)
+
+### Added
+
+* A Case Studies section in every control, with 168 public incidents, vulnerabilities and research results from 2010 to 2026, each one linked to the test cases that would detect it.
+* Examples of results and evidence in the test cases, and a complete example finding in the [methodology](./document/Methodology.md#reporting-a-finding).
+* 121 new test cases from advanced research, from 287 to 408. Among them, aftermarket devices on the diagnostic connector, CAN controller hardening, 10BASE-T1S segments, HSM configuration and lifecycle states, limits on automated actuation, modem applications, staff actions on customer vehicles, campaign rollout and halt for OTA updates, collective perception data, digital key sharing and termination, BLE TPMS sensors, adversarial robustness of perception, legacy train radio commands, power line modem keys, signed meter values, charger registration and ownership, hidden engineering modes, entitlement checks in back end services, public code and leak monitoring and CI workflow permissions.
+* New controls.
+  * OMSP-CONTROL-04 Vehicle security monitoring and incident response.
+  * OMSP-INFO-07 In-vehicle AI and voice assistants.
+
+### Changed
+
+* Threats, test objectives and remediation extended in many controls with the results of the research.
+* Diagrams updated with the new test cases and controls.
+* The coverage chart and the table of contents show the number of case studies.
+
+### Fixed
+
+* References that moved or became unavailable replaced with their current or archived versions.
+
 ## OMSP 3.0 (December 2026)
 
 ### Added

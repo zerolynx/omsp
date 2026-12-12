@@ -51,6 +51,14 @@ flowchart LR
 * Tampering with the payment terminal or the energy meter to steal card data or to bill incorrectly.
 * Interception or manipulation of OCPP traffic to start free sessions or to impersonate the charging point.
 * Use of many compromised charging points to switch large loads on and off at the same time.
+* A malicious vehicle, or a device plugged into the charging connector, takes control of the charging point through the charging cable.
+
+## Case Studies
+
+* **Default credentials on an exposed web interface (2024).** CISA advisory ICSA-24-130-02 described DC charging points whose web interface, when exposed by a misconfiguration, still accepted the publicly known default administrator credentials, which could let an attacker disable the device, bypass payment or access payment data. The manufacturer moved to unique passwords per device. Test cases [OMSP-CHARGE-02.2](#omsp-charge-022-local-management-interfaces) and [OMSP-CHARGE-02.4](#omsp-charge-024-internet-exposure) detect this weakness.
+* **Modbus enabled by default (2025).** CISA advisory ICSA-25-135-08 reported AC chargers that shipped with the Modbus service enabled by default, so that anyone on the same network could control the charger, and whose microcontroller lacked an immutable hardware root of trust. Test cases [OMSP-CHARGE-02.5](#omsp-charge-025-firmware-and-updates) and [OMSP-CHARGE-02.8](#omsp-charge-028-local-energy-management-interfaces) target both issues.
+* **Firmware updates that owners cannot see (2025).** DIVD and an independent researcher reported 17 vulnerabilities in the AC chargers of one manufacturer, including command injection with root privileges, plaintext default credentials in the firmware and firmware files that executed a script while being processed. The fixed firmware was made available through distributors, so owners depended on intermediaries to learn about it and install it. Test cases [OMSP-CHARGE-02.2](#omsp-charge-022-local-management-interfaces), [OMSP-CHARGE-02.5](#omsp-charge-025-firmware-and-updates) and [OMSP-CHARGE-02.12](#omsp-charge-0212-security-updates-and-advisories) cover these findings.
+* **Chargers compromised at Pwn2Own Automotive (2026).** At the 2025 edition a team took control of a home charger through its charging connector, and at the 2026 edition many teams reached code execution on home chargers and on a DC charger, some through the charging connector and others by combining hardcoded credentials with firmware downloads that were not checked for integrity. Test cases [OMSP-CHARGE-02.5](#omsp-charge-025-firmware-and-updates) and [OMSP-CHARGE-02.9](#omsp-charge-029-charging-cable-interface) target these paths.
 
 ## Test Objectives
 
@@ -59,6 +67,8 @@ flowchart LR
 * Determine whether communication with the back end is encrypted and authenticated.
 * Determine whether firmware, configuration and credentials are protected.
 * Determine whether electrical safety, payment and energy management functions are protected from the rest of the system.
+* Determine whether the charging point resists malicious input from the vehicle side and keeps its session state and billing data consistent.
+* Determine whether security updates are published and can reach the charging points in the field.
 
 ## Before You Start
 
@@ -77,6 +87,8 @@ Check the enclosure, the locks, the tamper detection switches and the exposed po
 
 **Evidence.** Photos of the exposed interfaces, the tamper events received by the back end and the result of using the SIM card in another device.
 
+**Example.** A table with one row per interface (Ethernet port, USB port, debug header, SIM slot, removable storage) and columns for its location, whether it can be reached without opening the enclosure, whether opening the enclosure raised a tamper event in the back end, and the delay until that event arrived.
+
 **Expected result.** Opening the enclosure is detected and reported to the back end, debug interfaces are disabled or locked in production, and the SIM card only works on the operator's private network and with the device it was issued for.
 
 ### OMSP-CHARGE-02.2 Local management interfaces
@@ -86,6 +98,8 @@ Check the enclosure, the locks, the tamper detection switches and the exposed po
 Review the installer and maintenance interfaces (web page, Bluetooth or Wi-Fi commissioning, USB, serial console) for default or shared credentials, missing authentication, hidden service accounts and functions that change electrical parameters or the address of the back end.
 
 **Evidence.** List of local interfaces with the authentication they require and the functions available from each one.
+
+**Example.** An installer web page that accepts the default password printed in the public installation manual, or a commissioning app that changes the maximum current over Bluetooth without pairing, is a Fail.
 
 **Expected result.** Each charging point has unique credentials, local interfaces are disabled when not in use or require physical presence, and changing electrical limits or the back end address requires authenticated and logged access.
 
@@ -97,6 +111,14 @@ Identify the OCPP version and the security profile in use and check whether traf
 
 **Evidence.** TLS configuration observed, the reaction of the charging point to a back end that presents an untrusted certificate, and the security related configuration variables.
 
+**Example.** A configuration like the following, read from a charging point in the laboratory with placeholder identifiers, is a Fail, because the password and every OCPP message travel without TLS.
+
+```text
+OCPP version        1.6J
+SecurityProfile     1 (basic authentication without TLS)
+Connection URL      ws://csms.example.com/ocpp/CP-TEST-0001
+```
+
 **Expected result.** Security profile 3 (mutual TLS with a certificate unique to each charging point) or, at least, profile 2 with a unique strong password, always with TLS 1.2 or later. The charging point validates the back end certificate, never moves to a lower security profile, and only accepts commands that change charging or configuration from the authenticated back end.
 
 ### OMSP-CHARGE-02.4 Internet exposure
@@ -107,6 +129,8 @@ Check whether management services of the charging point (web interfaces, SSH, Te
 
 **Evidence.** Scan results from each network position in scope.
 
+**Example.** A scan from the cellular network that finds the installer web interface and an SSH service listening on the address of the SIM card of the charging point is a Fail, even if both services require a password.
+
 **Expected result.** No management service is exposed. The charging point only opens outbound connections to its back end, through a private cellular network or a firewall.
 
 ### OMSP-CHARGE-02.5 Firmware and updates
@@ -116,6 +140,8 @@ Check whether management services of the charging point (web interfaces, SSH, Te
 Check whether firmware updates are signed and verified before installation, whether the bootloader enforces secure boot, whether older vulnerable versions can be installed again, and whether firmware, credentials and keys can be extracted or modified through physical access to the boards.
 
 **Evidence.** Result of installing a modified image and an older image, the configuration of the boot chain, and what could be read from flash memory and debug ports.
+
+**Example.** If the charging point installs an image whose signature was removed, runs a script contained in the update package before checking its signature, or accepts the previous version with a known vulnerability, the result is Fail.
 
 **Expected result.** Secure boot and signed firmware updates, as in the secure firmware update use case of OCPP 2.0.1, with protection against rollback, encrypted storage of credentials and a hardware protected key store.
 
@@ -147,7 +173,61 @@ Identify the interfaces that a building, a site controller or a local OCPP contr
 
 **Evidence.** List of energy management interfaces, the authentication observed and the reaction of the charging point to out of range limits.
 
+**Example.** A charging point that answers Modbus TCP requests from any address of the local network, and accepts a write of a current limit above the rating of the installation, is a Fail even if the network is described as private.
+
 **Expected result.** Energy management interfaces are only reachable from the local management network, require authentication where the protocol supports it, and cannot raise the current above the configured rating of the installation.
+
+### OMSP-CHARGE-02.9 Charging cable interface
+
+**Level.** L3
+
+From a vehicle emulator connected to the charging cable, check how the charge controller handles malformed, oversized or out of order SLAC, SECC discovery and V2G messages, manipulated control pilot signals and unexpected changes of protocol, and whether a fault in the charge controller can be used to reach the main controller or the connection to the back end.
+
+**Evidence.** Inputs sent from the vehicle side, crashes or restarts of the charge controller with the last message received, and the network paths between the charge controller and the other components.
+
+**Example.** A restart of the charge controller after a malformed message from the emulator, recorded with its time and the message that caused it, is a Fail even if the charging point recovers on its own.
+
+**Expected result.** The charge controller rejects invalid input without crashing, runs with the least privileges it needs, and is separated from the main controller, so that a vehicle or a device plugged into the connector cannot take control of the charging point.
+
+### OMSP-CHARGE-02.10 Session state integrity
+
+**Level.** L2
+
+From the test back end and a vehicle emulator, send remote stop, authorization withdrawal, connector unlock and reset commands while the session is changing state, for example during authorization, during the cable check or while the vehicle pauses charging, and check that the final state of the charging point matches the commands.
+
+**Evidence.** Sequences of commands and events with timestamps, the final state of the session and of the power stage, and the meter values reported.
+
+**Expected result.** Every command is applied consistently whatever its timing, a stopped or deauthorized session does not keep delivering energy, and the state reported to the back end matches the state of the power stage.
+
+### OMSP-CHARGE-02.11 Signed meter values
+
+**Level.** L2
+
+Where the charging point signs meter readings for billing, as calibration law requires in some markets, check that the signed record covers the session, the identifier of the user and the charging point, that the public key of the meter is shown on the device and in its documentation, and that verification software rejects a modified record.
+
+**Evidence.** A signed record of a test session, the public key observed on the device, and the result of verifying the original record and a modified copy.
+
+**Example.** An abbreviated record of a test session in the Open Charge Metering Format, with placeholder values, as it should be handed to the customer. Changing any reading in it must make the signature check fail.
+
+```text
+OCMF|{"FV":"1.4","GI":"<gateway model>","GS":"<gateway serial>","PG":"T<number>",
+"MV":"<meter vendor>","MS":"<meter serial>","IS":true,"IT":"ISO14443","ID":"<token>",
+"RD":[{"TM":"2026-03-01T10:00:00,000+0100 S","TX":"B","RV":1234.500,"RU":"kWh","ST":"G"},
+{"TM":"2026-03-01T10:40:00,000+0100 S","TX":"E","RV":1262.300,"RU":"kWh","ST":"G"}]}
+|{"SD":"<signature>"}
+```
+
+**Expected result.** Readings used for billing are signed by the meter, the signature covers the session and identification data, and customers can verify their bill with the public key of the meter.
+
+### OMSP-CHARGE-02.12 Security updates and advisories
+
+**Level.** L1
+
+Check whether the manufacturer publishes firmware versions, release notes and security advisories, states the support period of the model, has a vulnerability disclosure contact, and gives owners and operators a way to see the installed version and to receive updates, remotely or through the operator back end.
+
+**Evidence.** Links to the advisories, the support period and the disclosure policy, and the firmware version shown by the charging point compared with the latest version published.
+
+**Expected result.** Security fixes and the versions that contain them are published, the installed version can be checked by the owner or the operator, updates reach charging points in the field without depending on a visit from an installer, and the support period and the disclosure contact are public, as the Cyber Resilience Act will require.
 
 ## Remediation
 
@@ -157,6 +237,10 @@ Identify the interfaces that a building, a site controller or a local OCPP contr
 * Keep electrical safety protections in hardware and limit software settings to the rating of the installation.
 * Separate payment terminals and energy management interfaces from the main controller and from public networks.
 * Use a recognized set of requirements, such as the IEC 62443 based requirements of ElaadNL and ENCS and the EN 18031 standards, in procurement and acceptance tests.
+* Treat everything received over the charging cable as untrusted input, fuzz the charge controller and separate it from the main controller.
+* Apply remote stop and deauthorization commands atomically and test the session state machine for race conditions.
+* Sign meter readings used for billing and let customers verify them.
+* Publish security advisories, firmware versions and the support period, and deliver updates remotely.
 
 ## Tools
 
@@ -175,6 +259,13 @@ Identify the interfaces that a building, a site controller or a local OCPP contr
 * ["EV-211 Security requirements from IEC 62443 for EV charging infrastructure". ElaadNL and ENCS. 2025](https://elaad.nl/wp-content/uploads/downloads/EV-211-IEC-62443-requirements-for-EV-CI-2025v1.1.pdf)
 * ["EV-401-2019 Security test plan for EV charging stations". ElaadNL and ENCS. 2019](https://elaad.nl/wp-content/uploads/2022/05/security-test-plan-for-ev-charging-stations.pdf)
 * ["Pwn2Own Automotive 2025. Day Three and Final Results". Zero Day Initiative. 2025](https://www.zerodayinitiative.com/blog/2025/1/23/pwn2own-automotive-2025-day-three-and-final-results)
+* ["Pwn2Own Automotive 2025. Day Two Results". Zero Day Initiative. 2025](https://www.zerodayinitiative.com/blog/2025/1/22/pwn2own-automotive-2025-day-two-results)
+* ["Pwn2Own Automotive 2026. Day One Results". Zero Day Initiative. 2026](https://www.zerodayinitiative.com/blog/2026/1/21/pwn2own-automotive-2026-day-one-results)
+* ["ICSA-24-130-02. alpitronic Hypercharger EV Charger". CISA. 2024](https://www.cisa.gov/news-events/ics-advisories/icsa-24-130-02)
+* ["ICSA-25-135-08. Siemens VersiCharge AC Series EV Chargers". CISA. 2025](https://www.cisa.gov/news-events/ics-advisories/icsa-25-135-08)
+* ["DIVD-2024-00035. 17 vulnerabilities in Iocharger devices". DIVD CSIRT. 2025](https://csirt.divd.nl/cases/DIVD-2024-00035/)
+* ["Race to Charge. Concurrency Bugs and State Integrity Violations in EV Charging Infrastructure". Jaeyeong Lee and Seonhyeong Lee. USENIX VehicleSec. 2026](https://www.usenix.org/conference/vehiclesec26/presentation/lee)
+* ["Open Charge Metering Format (OCMF)". S.A.F.E. e.V.](https://github.com/SAFE-eV/OCMF-Open-Charge-Metering-Format)
 * ["Charging infrastructure for electric cars. Expansion instead of security". Mathias Dalheimer. 34C3. 2017](https://www.youtube.com/watch?v=szYeqOIQ9Bw)
 * ["The Electric Vehicles (Smart Charge Points) Regulations 2021". UK Government. 2021](https://www.legislation.gov.uk/uksi/2021/1467/contents/made)
 * "IEC 62443-4-2:2019 Security for industrial automation and control systems. Part 4-2, Technical security requirements for IACS components". IEC.

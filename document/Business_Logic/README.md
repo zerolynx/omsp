@@ -12,7 +12,7 @@ The figure shows where business logic is usually enforced and where each test ca
 flowchart LR
     USER["Driver, user<br/>or operator"] --> APP["Mobile app and web"]
     USER --> HMI["Vehicle interfaces<br/>USB, screen, buttons, key<br/>BUSLOGIC-01.1"]
-    APP --> BE["Back end<br/>rules, purchases, limits<br/>BUSLOGIC-01.3, 01.4, 02.4"]
+    APP --> BE["Back end<br/>rules, purchases, limits<br/>BUSLOGIC-01.3, 01.4, 02.4, 02.9"]
     BE -- "Remote commands and<br/>signed entitlements<br/>BUSLOGIC-01.5, 02.1" --> VEH["Vehicle functions"]
     HMI --> VEH
     STATE{"Vehicle state<br/>parked, moving, charging<br/>BUSLOGIC-01.2, 02.6"} --> VEH

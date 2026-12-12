@@ -39,6 +39,14 @@ sequenceDiagram
 * Relaying the exchange between a card in the owner's pocket and the reader of the vehicle.
 * Pairing an additional card or phone key during a window opened by a legitimate NFC unlock.
 * Removing or bypassing the door reader to send unlock requests directly to the body controller.
+* Keeping access with a lost or stolen card that cannot be removed, or with a phone key that is not protected by the secure element.
+
+## Case Studies
+
+* **Key enrollment window after an NFC unlock (2022).** Martin Herfurt showed that, for about 130 seconds after a Tesla was unlocked with its NFC key card, the vehicle accepted a new key enrolled over BLE without any authentication or warning on the screen, and that this key could then drive the vehicle. Later software versions closed the window for the door reader. Test case [OMSP-OPCLOSE-04.4](#omsp-opclose-044-pairing-of-new-cards) checks what an NFC unlock authorizes.
+* **Relay of an NFC key card (2022).** IOActive relayed the exchange between a Tesla Model Y and its NFC key card, an approach that also applies to NFC phone keys, and found that a single challenge and response was enough to open and drive the vehicle when the optional PIN to drive was not enabled, with timing limits loose enough to relay the exchange over Bluetooth or Wi-Fi. Test case [OMSP-OPCLOSE-04.3](#omsp-opclose-043-relay) targets this weakness.
+* **Unofficial key cards accepted (2023).** A paper presented at NDSS found that the Tesla Model 3 did not verify key certificates, so that third party key cards worked as official ones. Test cases [OMSP-OPCLOSE-04.1](#omsp-opclose-041-card-technology) and [OMSP-OPCLOSE-04.4](#omsp-opclose-044-pairing-of-new-cards) detect this.
+* **Backdoor in MIFARE Classic compatible chips (2024).** Quarkslab found that the FM11RF08S, a MIFARE Classic compatible chip, accepted authentication with a key shared by all chips of that model, so that every user defined key of a card, even when diversified, could be recovered after a few minutes of access to it. Test cases [OMSP-OPCLOSE-04.1](#omsp-opclose-041-card-technology) and [OMSP-OPCLOSE-04.2](#omsp-opclose-042-cloning-and-emulation) detect key cards built on such chips.
 
 ## Test Objectives
 
@@ -47,6 +55,7 @@ sequenceDiagram
 * Determine whether the exchange can be relayed.
 * Determine whether new cards or keys can be added without authorization.
 * Determine whether the link between the reader and the body controller is protected.
+* Determine how phone keys are emulated and whether lost cards can be removed.
 
 ## Before You Start
 
@@ -65,6 +74,8 @@ Identify the card type, the applications it contains and the protocol used with 
 
 **Evidence.** Card identification data, the list of applications and the authentication commands observed.
 
+**Example.** A card that only presents a 4 or 7 byte UID, or that stores the key in MIFARE Classic sectors, including compatible chips such as the FM11RF08S, is a fail regardless of the keys loaded. A pass is a card with a Java Card applet that performs mutual authentication with AES or elliptic curve keys diversified per card.
+
 **Expected result.** The card uses mutual authentication with standard cryptography (AES or elliptic curves) and keys unique per card. Cards based only on the UID or on MIFARE Classic are not used.
 
 ### OMSP-OPCLOSE-04.2 Cloning and emulation
@@ -74,6 +85,8 @@ Identify the card type, the applications it contains and the protocol used with 
 Check whether a test card can be cloned to another card or emulated by a device, and whether the vehicle accepts the copy.
 
 **Evidence.** Data that could be read from the card, the result of the cloning or emulation attempt and the reaction of the vehicle.
+
+**Example.** An emulation device that presents the UID and every readable file of the test card, and is rejected at both the door reader and the console reader, is a pass. Any reader that opens or starts the vehicle with the copy is a fail.
 
 **Expected result.** The secret key cannot be read or derived from the card, and the vehicle rejects cloned or emulated cards.
 
@@ -85,6 +98,8 @@ Check in a controlled environment whether the communication between a card and t
 
 **Evidence.** Distance and delay introduced by the test setup and the reaction of the vehicle.
 
+**Example.** A table with the columns relay distance, delay added in milliseconds, unlock result and start result. A vehicle that opens and starts with tens of milliseconds added to the exchange, as in the research published by IOActive in 2022, does not enforce strict timing.
+
 **Expected result.** The protocol enforces strict timing or a proximity check, or requires an additional factor, so relays are not accepted.
 
 ### OMSP-OPCLOSE-04.4 Pairing of new cards
@@ -94,6 +109,8 @@ Check in a controlled environment whether the communication between a card and t
 Check the process to add a new card to the vehicle and whether it can be done without an existing authorized key. Check also what else is authorized after an NFC unlock (start, key enrollment), and for how long.
 
 **Evidence.** Steps required to pair a test card, the duration of any authorization window after an NFC unlock and the notifications received.
+
+**Example.** A finding is a window of about two minutes after an NFC unlock at the door during which a new phone key can be added from outside, without any message on the screen and without a notification to the owner.
 
 **Expected result.** Adding a card or any other key requires an authorized key and a confirmation inside the vehicle and is notified to the owner, and an NFC unlock does not allow new keys to be enrolled.
 
@@ -107,12 +124,37 @@ Check whether the door reader takes the access decision itself or forwards the c
 
 **Expected result.** The access decision is taken by the body controller or another unit inside the vehicle, and the reader link is authenticated so that a removed or replaced reader cannot unlock the vehicle.
 
+### OMSP-OPCLOSE-04.6 Phone key emulation
+
+**Level.** L2
+
+For phone and wearable keys, check whether the key is emulated from the secure element or by host card emulation in the application, and how it behaves when the device is locked, switched off or in power reserve mode, compared with the documented policy.
+
+**Evidence.** Emulation mode reported by the device platform or the application, and the result of unlock and start attempts in each device state, with the authentication requested by the device.
+
+**Example.** A table with the columns device state (unlocked, locked, switched off with power reserve), function (unlock, start) and result. A key emulated by the application with host card emulation that keeps starting the vehicle with the phone locked, when the documentation says that starting needs the user to authenticate, is a finding.
+
+**Expected result.** Keys are emulated from the secure element, the behavior in each device state matches the documented policy, and keys that rely on host card emulation are not accepted for starting without an additional factor.
+
+### OMSP-OPCLOSE-04.7 Removal of lost cards
+
+**Level.** L1
+
+Remove a test card from the list of keys, through the vehicle menu and through the application if both exist, and check that the removed card no longer opens or starts the vehicle at any reader.
+
+**Evidence.** List of keys before and after the removal, and the result of using the removed card at the door and console readers.
+
+**Example.** A card that disappears from the list in the application but still opens the driver's door until the next time the vehicle goes to sleep is a fail.
+
+**Expected result.** Removing a card requires an authorized key, takes effect immediately at every reader, and is notified to the owner.
+
 ## Remediation
 
 * Use cards with mutual authentication, standard cryptography and diversified keys, and store phone keys in the secure element.
 * Use proximity checks or strict timing to detect relays.
 * Require an authorized key and a confirmation inside the vehicle to pair new keys, and notify the owner.
 * Take the access decision inside the vehicle and authenticate the link with the reader.
+* Let owners remove lost cards with immediate effect at every reader, and avoid host card emulation for keys that can start the vehicle.
 
 ## Tools
 
@@ -127,4 +169,7 @@ Check whether the door reader takes the access decision itself or forwards the c
 * ["A 2018 practical guide to hacking NFC/RFID". Sławomir Jasek. Confidence. 2018](https://smartlockpicking.com/slides/Confidence_A_2018_Practical_Guide_To_Hacking_RFID_NFC.pdf)
 * ["Tesla Key Card Protocol". Robert Quattlebaum. 2020](https://gist.github.com/darconeous/2cd2de11148e3a75685940158bddf933)
 * ["Tesla Authorization Timer Attack". Martin Herfurt. 2022](https://trifinite.org/stuff/tempa_authorization_timer_attack/)
+* ["NFC Relay Attack on Tesla Model Y". Josep Pi Rodriguez. IOActive. 2022](https://www.ioactive.com/nfc-relay-attack-on-tesla-model-y/)
+* ["Access Your Tesla without Your Awareness: Compromising Keyless Entry System of Model 3". Xinyi Xie, Kun Jiang, Rui Dai, Jun Lu, Lihui Wang, Qing Li and Jun Yu. NDSS. 2023](https://www.ndss-symposium.org/ndss-paper/access-your-tesla-without-your-awareness-compromising-keyless-entry-system-of-model-3/)
+* ["MIFARE Classic: exposing the static encrypted nonce variant". Philippe Teuwen. IACR Cryptology ePrint Archive. 2024](https://eprint.iacr.org/2024/1275)
 * "ISO/IEC 14443. Cards and security devices for personal identification. Contactless proximity objects". ISO.

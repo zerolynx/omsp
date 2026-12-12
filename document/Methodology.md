@@ -8,7 +8,7 @@ OMSP is written for security testers, red teams, product security teams at manuf
 
 ## Versions and identifiers
 
-OMSP uses version numbers in the same way as other open testing guides. The current version is **OMSP 3.0**. Minor versions (3.1, 3.2) fix and extend the guide without changing existing identifiers, and a new major version can renumber or retire controls.
+OMSP uses version numbers in the same way as other open testing guides. The current version is **OMSP 3.1**. Minor versions (3.1, 3.2) fix and extend the guide without changing existing identifiers, so the versioned identifiers of every 3.x version use the major version, for example `OMSP-v3-INTNET-06.2`. A new major version can renumber or retire controls.
 
 Every category, control and test case has an identifier.
 
@@ -142,6 +142,20 @@ Each finding in the report should contain at least the following fields.
 | Recommendation | The fix, based on the remediation section of the control. |
 | Retest | Date and result of the retest. |
 
+The following example shows a finding written with this template.
+
+| Field | Content |
+|---|---|
+| Identifier | `OMSP-v3-INTNET-06.2` |
+| Title | Static seed in the SecurityAccess service of the body control unit |
+| Target | Body control unit, software version 4.2.1, in a test vehicle provided by the client |
+| Level | L2 |
+| Description | The unit returns the same seed after every power cycle and does not apply any delay after wrong keys. A key observed once in a workshop session therefore unlocks the extended services of every later session. |
+| Evidence | Seeds collected in 20 consecutive power cycles and the responses to 50 consecutive wrong keys, with timestamps. |
+| Rating | CVSS v4.0 base score and vector agreed with the client. ISO/SAE 21434 impact Major (Financial), Moderate (Operational). |
+| Recommendation | Generate unpredictable seeds of at least 16 bytes, apply a delay and a lockout after failed attempts, and move to the UDS Authentication service with certificates. |
+| Retest | Pending. |
+
 ## Control format
 
 Every control follows the same structure, so that results from different assessments can be compared.
@@ -164,6 +178,9 @@ A diagram is added when it helps to understand the architecture or the protocol.
 ## Threats
 * What an attacker could achieve if the control fails.
 
+## Case Studies
+* **Public incident or research (year).** What happened, at a high level, and which test cases would have detected it.
+
 ## Test Objectives
 * What the tester must be able to answer at the end of the control.
 
@@ -177,6 +194,8 @@ A diagram is added when it helps to understand the architecture or the protocol.
 What to check.
 
 **Evidence.** What to record.
+
+**Example.** An illustrative observation, evidence format or result (optional).
 
 **Expected result.** The secure behaviour.
 

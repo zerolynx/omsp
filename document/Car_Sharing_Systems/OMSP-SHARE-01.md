@@ -47,6 +47,14 @@ Example of a fleet tracking unit. Image from ebay.ie.
 * Extraction of credentials or keys that are shared by every unit of the fleet.
 * Immobilization of a moving vehicle, or loss of service when the kit loses connectivity.
 * Tracking of users through the location data reported by the kit.
+* Control of the unit through SMS or other management commands that do not require authentication.
+
+## Case Studies
+
+* **Smart alarms with remote immobilization (2019).** Pen Test Partners found that the cloud services of two aftermarket smart alarm systems, fitted to up to 3 million vehicles, allowed accounts to be taken over, the immobilizer to be enabled and disabled, and, on one of them, the engine to be stopped while the vehicle was moving, through an API function that the app did not show. Test cases [OMSP-SHARE-01.7](#omsp-share-017-remote-immobilization-and-vehicle-state) and [OMSP-SHARE-01.9](#omsp-share-019-virtual-key-lifetime-and-revocation) target the behavior of the unit, and the platform side is covered in [OMSP-SHARE-02](./OMSP-SHARE-02.md).
+* **GPS tracker with a hard coded master password (2022).** CISA advisory ICSA-22-200-01 reported a vehicle GPS tracker whose server accepted a hard coded master password and whose SMS commands could be executed without authentication, giving control of location, alarms and fuel cut off. Test cases [OMSP-SHARE-01.6](#omsp-share-016-kit-firmware-and-debug-interfaces) and [OMSP-SHARE-01.8](#omsp-share-018-sms-and-cellular-management-commands) detect these weaknesses.
+* **Relay of Bluetooth phone as a key (2022).** NCC Group showed a Bluetooth Low Energy relay at the link layer that added so little latency that it defeated latency bounding and link layer encryption, and used it to unlock and operate a vehicle whose authorized phone was out of range. Test case [OMSP-SHARE-01.3](#omsp-share-013-bluetooth-channel-between-the-phone-and-the-kit) checks relay protection when the kit offers passive entry.
+* **Aftermarket Bluetooth remote control systems (2026).** Yu and colleagues analyzed six aftermarket Bluetooth Low Energy remote control systems that rely on proprietary application layer security, found critical vulnerabilities in three of them, including one whose units shared the same pairing key, and estimated that 1.4 million installed systems were exposed until the vendors patched them. Test cases [OMSP-SHARE-01.3](#omsp-share-013-bluetooth-channel-between-the-phone-and-the-kit) and [OMSP-SHARE-01.6](#omsp-share-016-kit-firmware-and-debug-interfaces) detect shared keys and weak application layer protocols.
 
 ## Test Objectives
 
@@ -54,6 +62,7 @@ Example of a fleet tracking unit. Image from ebay.ie.
 * Determine whether the communication between the user's phone, the kit and the vehicle is authenticated, encrypted and bound to the rental.
 * Determine whether the kit and its connection to the vehicle are protected against tampering.
 * Determine whether the kit fails safely when it loses connectivity or power, and never immobilizes a moving vehicle.
+* Determine whether management channels and virtual keys are limited to authorized senders and to the rental period.
 
 ## Before You Start
 
@@ -71,6 +80,8 @@ Example of a fleet tracking unit. Image from ebay.ie.
 Check whether the key left in the vehicle can be removed without the kit detecting it, whether its holder is tamper evident, and whether the vehicle can be started with that key, or with a spare key, outside a rental.
 
 **Evidence.** Behavior of the kit and of the platform when the key is removed, and the result of starting the vehicle outside a rental.
+
+**Example.** A table with one row per scenario (key removed during a rental, key removed outside a rental, spare key used outside a rental, key holder opened) and columns for the alarm received on the platform, the delay until the alarm, and whether the engine started.
 
 **Expected result.** Removing the key raises an alarm on the platform, and the immobilizer is only released during a valid rental.
 
@@ -92,6 +103,14 @@ Capture the traffic between the mobile application and the kit and check whether
 
 **Evidence.** Captures of the traffic, the origin and scope of the keys, and the results of the replay and, if in scope, relay tests.
 
+**Example.** A summary of the captures like the following, with placeholder values, is a Fail, because the same open command is accepted again after the rental ended and the key material matches the one found on a second unit.
+
+```text
+Unit KIT-TEST-01  rental R-1001  open command  counter 0042  accepted  during rental
+Unit KIT-TEST-01  no rental      open command  counter 0042  accepted  replayed after end of rental
+Unit KIT-TEST-02  key id         same key id as KIT-TEST-01
+```
+
 **Expected result.** Commands are encrypted and authenticated with keys unique to the unit and valid only for the current rental, protected against replay, and passive entry, if offered, is protected against relay, for example with distance bounding.
 
 ### OMSP-SHARE-01.4 Interface between the kit and the vehicle
@@ -112,6 +131,8 @@ Check how the kit behaves when it loses the cellular connection, for example wit
 
 **Evidence.** Behavior of the kit and of the vehicle in each scenario, and the events reported when the connection is restored.
 
+**Example.** A kit that, after losing the cellular connection during a rental, keeps accepting the virtual key of that rental for days after its end time, or that sends no event when the connection returns, is a Fail.
+
 **Expected result.** The vehicle can be returned safely, cannot be opened by an unauthorized user while offline, and the kit reports the event when the connection is restored.
 
 ### OMSP-SHARE-01.6 Kit firmware and debug interfaces
@@ -121,6 +142,8 @@ Check how the kit behaves when it loses the cellular connection, for example wit
 Check whether the kit exposes debug ports, whether its firmware can be read and modified, whether credentials, certificates and keys are unique to each unit and protected, and whether firmware updates over the air are signed and verified.
 
 **Evidence.** Debug interfaces found, the content that could be read from memory, the uniqueness of the keys found and the result of installing a modified update in the laboratory.
+
+**Example.** A table with one row per secret found in two units of the same model (platform credentials, Bluetooth pairing key, TLS client certificate, SMS password) and columns for where it is stored, whether it is protected, and whether it is identical in both units. Any secret that is identical in both units is a Fail.
 
 **Expected result.** Debug ports are disabled or locked, the firmware is protected against reading, credentials are unique to each unit and kept in protected storage, and only signed updates are accepted, with protection against rollback.
 
@@ -132,7 +155,29 @@ Check how the kit handles a lock or immobilize command, or the end of a rental, 
 
 **Evidence.** Behavior of the vehicle when the command arrives in each state, recorded on a bench or on a closed test track.
 
+**Example.** A table with one row per command (end of rental, lock, immobilize) and one column per vehicle state (ignition off, engine running and stationary, moving at low speed on a closed track), where each cell records what the kit did. A cell showing that the engine stopped while moving is a Fail.
+
 **Expected result.** The kit never stops the engine or locks a vehicle in motion. It applies the command only when the vehicle is stationary with the ignition off, or prevents the next start instead.
+
+### OMSP-SHARE-01.8 SMS and cellular management commands
+
+**Level.** L2
+
+Identify the management channels of the kit besides the platform connection, such as SMS commands, configuration over the cellular data link, voice or USSD functions, and check whether the kit accepts commands only from authenticated senders and whether default or shared passwords protect them. Use only test SIM cards and test units.
+
+**Evidence.** List of management channels and commands, the authentication required by each one, and the result of sending a harmless configuration query from a number that is not authorized.
+
+**Expected result.** The kit ignores SMS and other management commands that do not come from the platform through an authenticated channel, there are no default or shared passwords, and every management command is reported to the platform.
+
+### OMSP-SHARE-01.9 Virtual key lifetime and revocation
+
+**Level.** L2
+
+Check how the kit learns the start and end of a rental, whether the virtual key stops working at the end of the rental, when the rental is cancelled and when the platform revokes it, and whether the kit relies on a clock or a counter that can be manipulated, for example when it has been offline or its power was interrupted.
+
+**Evidence.** Times of the rental, of the revocation and of each later attempt to open the vehicle with the key, online and offline.
+
+**Expected result.** The virtual key is accepted only within its validity period, revocation takes effect as soon as the kit is online and is never undone by a restart, and an offline kit applies a bounded validity that the user cannot extend.
 
 ## Remediation
 
@@ -141,6 +186,8 @@ Check how the kit handles a lock or immobilize command, or the end of a rental, 
 * Hide and protect the wiring of the kit, and limit the messages it can send to the vehicle network.
 * Lock debug interfaces, protect the firmware and accept only signed updates.
 * Define a safe behavior for offline operation and for immobilization, and never immobilize a moving vehicle.
+* Disable unauthenticated SMS and management commands, and remove default and shared passwords.
+* Bind virtual keys to the rental period with a trusted time source, and apply revocation as soon as the kit is online.
 
 ## Tools
 
@@ -159,3 +206,4 @@ Check how the kit handles a lock or immobilize command, or the end of a rental, 
 * ["Keyless car sharing system. A security and privacy analysis". Iraklis Symeonidis, Mustafa A. Mustafa and Bart Preneel. IEEE ISC2. 2016](https://irisc-lab.uni.lu/keyless-car-sharing-system-a-security-and-privacy-analysis/)
 * ["CCC Digital Key". Car Connectivity Consortium](https://carconnectivity.org/digital-key/)
 * ["ENISA good practices for security of smart cars". ENISA. 2019](https://www.enisa.europa.eu/publications/enisa-good-practices-for-security-of-smart-cars)
+* ["Gone in six seconds? Exploiting car alarms". Ken Munro. Pen Test Partners. 2019](https://www.pentestpartners.com/security-blog/gone-in-six-seconds-exploiting-car-alarms/)

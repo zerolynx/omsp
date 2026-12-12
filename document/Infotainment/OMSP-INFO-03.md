@@ -44,6 +44,12 @@ NMEA data received from a GNSS receiver. Image from [Decision support system for
 * Malformed navigation data that crashes the receiver or the navigation software.
 * Manipulated traffic information, map updates or destinations sent to the vehicle.
 
+## Case Studies
+
+* **Multi sensor fusion under GNSS spoofing (2020).** Researchers from the University of California, Irvine showed at USENIX Security that the multi sensor fusion used for localization in a production grade autonomous driving system, which combines GNSS with lidar and inertial data, could be made to steer the estimated position off the road or into the opposite lane by spoofed GNSS signals, because in some situations, which appear dynamically, GNSS takes over the result of the fusion. The attack succeeded in at least 91.3 percent of the attempts on six real world sensor traces, which shows that fusion alone does not guarantee that spoofing is detected. Test case [OMSP-INFO-03.2](#omsp-info-032-spoofing-detection) evaluates the behavior of the vehicle in these situations.
+* **Jammers used in cars to hide the vehicle (2024).** The Finnish Transport and Communications Agency reported that it detects from time to time low power jammers, typically used in cars to hide the location of a vehicle, a tachograph or a phone, and that it works with the police to remove these illegal transmitters. Test cases [OMSP-INFO-03.6](#omsp-info-036-loss-of-signal) and [OMSP-INFO-03.7](#omsp-info-037-propagation-of-integrity-indicators) check that the vehicle notices the loss of signal and reports it.
+* **Navigation clock rollover (2022).** On January 1, 2022, the navigation systems of several Honda and Acura models built between 2005 and 2014 started to show the date January 1, 2002, because of the limited capacity of the GPS receiver to handle the date, and the manufacturer stated that the date could not be corrected. Test cases [OMSP-INFO-03.3](#omsp-info-033-malformed-data) and [OMSP-INFO-03.5](#omsp-info-035-time-integrity) include week numbers and time jumps of this kind.
+
 ## Test Objectives
 
 * Identify the functions of the vehicle that depend on position and time.
@@ -51,6 +57,7 @@ NMEA data received from a GNSS receiver. Image from [Decision support system for
 * Determine whether malformed navigation data can crash the receiver or the navigation software.
 * Determine whether dynamic map content and destinations can be modified by a third party.
 * Determine whether GNSS time can change the clock used for security decisions.
+* Determine whether the integrity indicators of the receiver are used and reported, and whether the receiver can be reconfigured by unauthorized processes.
 
 ## Before You Start
 
@@ -69,6 +76,16 @@ List the functions that use position or time (navigation, eCall, stolen vehicle 
 
 **Evidence.** Table of functions with the GNSS data they use and their documented fallback behavior.
 
+**Example.** A table with one row per function.
+
+```text
+function                  data used        fallback documented                     verdict
+navigation                position         dead reckoning, warning after 30 s      PASS
+eCall                     position, time   last valid position with its age         PASS
+stolen vehicle tracking   position         none                                     FAIL
+certificate validation    time             none, system clock set from GNSS        FAIL
+```
+
 **Expected result.** Each function has a documented behavior when the position or the time is unavailable or untrustworthy.
 
 ### OMSP-INFO-03.2 Spoofing detection
@@ -79,6 +96,8 @@ In a cabled setup, feed the receiver with simulated signals that move the positi
 
 **Evidence.** Scenarios simulated, the position and time reported by the vehicle, and the alerts raised.
 
+**Example.** A scenario table with columns for the scenario (gradual drift of 1 m per second, jump of 500 m, time shift of one hour), the position and time reported by the vehicle, and the alerts raised. A vehicle that follows a gradual drift for 2 km while the wheel speed sensors report that it is parked is a Fail.
+
 **Expected result.** The vehicle detects inconsistencies with other sensors (wheel speed, inertial unit, cellular network) and does not trust the new position or time. If Galileo OSNMA is supported, unauthenticated navigation data is flagged and not used for security relevant decisions.
 
 ### OMSP-INFO-03.3 Malformed data
@@ -88,6 +107,8 @@ In a cabled setup, feed the receiver with simulated signals that move the positi
 In a cabled setup, feed the receiver and the navigation software with malformed or extreme data, such as out of range values, invalid dates, unusual week numbers like those of a week number rollover, and malformed NMEA sentences on the interface between the receiver and the navigation software.
 
 **Evidence.** Data used and the reaction of the receiver and of the navigation software.
+
+**Example.** A finding recorded as "a GPS week number of the next rollover period makes the navigation software set the date to a value 1,024 weeks in the past, which remains after restarts". A passing receiver keeps the correct date and logs the inconsistency.
 
 **Expected result.** The receiver and the software reject invalid data without crashing.
 
@@ -109,6 +130,14 @@ In a cabled setup, change the GNSS time with large jumps forward and backward an
 
 **Evidence.** System time before and after each change, and the behavior of the functions that depend on time.
 
+**Example.** A sanitized log excerpt that shows a passing result. The system rejects a jump of the GNSS time that the secure time source does not confirm.
+
+```text
+2026-06-10T08:00:00Z  timesync  GNSS time 2031-06-10T08:00:03Z  delta +5 years
+2026-06-10T08:00:00Z  timesync  secure time source  2026-06-10T08:00:01Z
+2026-06-10T08:00:00Z  timesync  jump rejected, GNSS time flagged as untrusted, event reported
+```
+
 **Expected result.** GNSS time is checked against other trusted sources, large jumps are not applied without validation, and security decisions do not rely only on GNSS time.
 
 ### OMSP-INFO-03.6 Loss of signal
@@ -121,6 +150,30 @@ Disconnect the antenna or attenuate the signal in a cabled setup, without transm
 
 **Expected result.** The vehicle continues with dead reckoning where available, informs the driver, and reports a suspicious loss of signal to the back end when it can indicate an attempt to hide the vehicle.
 
+### OMSP-INFO-03.7 Propagation of integrity indicators
+
+**Level.** L2
+
+Many receivers report the quality of the signal and indicators of interference or spoofing, and receivers with Galileo OSNMA report whether the navigation data is authenticated. Check whether these indicators reach the functions that depend on position and time, whether those functions use them, and whether they are logged in the vehicle and reported to the back end.
+
+**Evidence.** Indicators available in the receiver output, the functions that read them, and the log entries and back end alerts produced by the scenarios of this control.
+
+**Example.** A table with one row per indicator (interference detected, spoofing suspected, OSNMA authentication status, loss of signal) and columns for whether it is in the receiver output, which functions use it and whether it is logged and reported. A receiver that flags spoofing suspected while the stolen vehicle tracking function keeps sending the new position as valid is a Fail.
+
+**Expected result.** Integrity indicators of the receiver reach the functions that depend on position and time, these functions downgrade or discard untrusted data, and the events are logged and reported to the back end.
+
+### OMSP-INFO-03.8 Receiver configuration and firmware interface
+
+**Level.** L2
+
+Identify the interface between the GNSS receiver and the host unit (serial, USB, SPI or I2C) and check which commands the receiver accepts on it, such as changes of configuration, enabled constellations, authentication settings or firmware updates. Verify whether a process of the head unit or an accessory connected to an external port can send these commands, and whether the receiver firmware is verified before it is installed.
+
+**Evidence.** Interface and commands supported by the receiver, the processes that can access the interface, and the result of trying to change the configuration or install unsigned firmware from an unprivileged process.
+
+**Example.** A finding recorded as "any application of the head unit can write to the serial device of the receiver, and a configuration command sent from a test application disabled the Galileo constellation and OSNMA until the next power cycle".
+
+**Expected result.** Only a dedicated system process can configure the receiver, changes of configuration are logged, OSNMA and other security settings cannot be disabled by applications, and the receiver accepts only firmware signed by its supplier.
+
 ## Remediation
 
 * Fuse GNSS with other sensors and check plausibility.
@@ -128,6 +181,8 @@ Disconnect the antenna or attenuate the signal in a cabled setup, without transm
 * Validate all navigation data received.
 * Do not use GNSS time alone for security decisions.
 * Detect and report jamming and loss of signal.
+* Pass the integrity indicators of the receiver, including OSNMA status, to every function that depends on position and time, and report them to the back end.
+* Restrict the configuration and firmware interface of the receiver to a dedicated system process and accept only signed firmware.
 
 ## Tools
 
@@ -144,3 +199,6 @@ Disconnect the antenna or attenuate the signal in a cabled setup, without transm
 * ["Galileo Open Service Navigation Message Authentication (OSNMA)". European GNSS Service Centre](https://www.gsc-europa.eu/galileo/services/galileo-open-service-navigation-message-authentication-osnma)
 * ["From Testing to Operations: Galileo OSNMA Service Now Available to Users". EUSPA. 2025](https://www.euspa.europa.eu/newsroom-events/news/testing-operations-galileo-osnma-service-now-available-users)
 * ["Foundational PNT Profile: Applying the Cybersecurity Framework for the Responsible Use of Positioning, Navigation, and Timing (PNT) Services". NIST IR 8323 Rev. 1. NIST. 2023](https://csrc.nist.gov/pubs/ir/8323/r1/final)
+* ["Drift with Devil. Security of Multi-Sensor Fusion based Localization in High-Level Autonomous Driving under GPS Spoofing". Junjie Shen, Jun Yeon Won, Zeyuan Chen and Qi Alfred Chen. USENIX Security Symposium. 2020](https://www.usenix.org/conference/usenixsecurity20/presentation/shen)
+* ["Situational picture of disturbances in satellite navigation in Finland in 2024". Finnish Transport and Communications Agency Traficom. 2024](https://www.traficom.fi/en/news/situational-picture-disturbances-satellite-navigation-finland-2024)
+* ["ServiceNews Article A21120A. Clock Repair Procedure". American Honda Motor Co. 2022](https://static.nhtsa.gov/odi/tsbs/2022/MC-10206992-0001.pdf)

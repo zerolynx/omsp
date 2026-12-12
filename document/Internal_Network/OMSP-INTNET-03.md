@@ -34,6 +34,12 @@ flowchart LR
 * Attacks between passengers, such as scanning, interception or exploitation of their devices.
 * Interception or manipulation of the traffic of the vehicle itself when it joins a network as a client.
 * In trains, bypass of the captive portal, or access to CCTV, passenger information or train control networks from the passenger network.
+* Remote code execution in the connection manager, the Wi-Fi firmware or the phone projection software of the head unit, by any device that can join or imitate a network that the vehicle uses.
+
+## Case Studies
+
+* **Zero click compromise of a parked car over Wi-Fi (2021).** Researchers found vulnerabilities in ConnMan, the open source connection manager used by the Tesla infotainment system, that allowed code execution over Wi-Fi without any user interaction against a parked car. From the infotainment system they could unlock the doors and the trunk and change seat positions and the steering and acceleration modes, although not drive the car, and Tesla fixed the issues with update 2020.44 before the public disclosure. Test cases [OMSP-INTNET-03.5](#omsp-intnet-035-vehicle-as-a-wi-fi-client) and [OMSP-INTNET-03.7](#omsp-intnet-037-wireless-stack-and-connection-manager-versions) cover the networks the vehicle joins and the components that parse them.
+* **AirPlay flaws reachable through the car hotspot (2025).** The AirBorne research disclosed vulnerabilities in the Apple AirPlay protocol and SDK, one of which allowed code execution on CarPlay head units under certain conditions. Over Wi-Fi the attacker first had to join the head unit's network, which the researchers noted is practical when the hotspot password is a default, predictable or known value, and the impact included distracting the driver, listening to conversations and tracking the vehicle. Test cases [OMSP-INTNET-03.1](#omsp-intnet-031-password-and-protocol), [OMSP-INTNET-03.6](#omsp-intnet-036-wireless-phone-projection) and [OMSP-INTNET-03.7](#omsp-intnet-037-wireless-stack-and-connection-manager-versions) would detect the weak credentials and the outdated component.
 
 ## Test Objectives
 
@@ -42,6 +48,7 @@ flowchart LR
 * Determine whether clients are isolated from each other.
 * Determine whether the services of the access point itself are exposed and hardened.
 * Determine whether the vehicle joins networks as a client in a secure way.
+* Determine whether wireless phone projection and the Wi-Fi software components are protected and up to date.
 
 ## Before You Start
 
@@ -60,6 +67,8 @@ Check the security protocol advertised by the network (WPA2-Personal, WPA3-Perso
 
 **Evidence.** Capture of the beacons with the advertised security settings, screenshots of the network settings, and the default passphrases observed in several vehicles when available.
 
+**Example.** The default passphrases of three vehicles of the same model turn out to be the last characters of their VIN, which can be read through the windscreen. The result is Fail even though the network advertises WPA3-Personal with Protected Management Frames.
+
 **Expected result.** WPA3-Personal, or WPA2 and WPA3 transition mode with Protected Management Frames, with a random passphrase of at least 12 characters unique per vehicle and not derived from any identifier. Open passenger networks use Wi-Fi Enhanced Open where the devices support it, and the captive portal cannot be bypassed.
 
 ### OMSP-INTNET-03.2 Segmentation
@@ -70,6 +79,15 @@ From a client connected to the network, discover the reachable hosts and service
 
 **Evidence.** Scan results per address range and protocol, and the list of discovery announcements received.
 
+**Example.** A summary of the scan from the passenger network. The last two rows are findings, because diagnostics over IP and SOME/IP service discovery belong to the internal network of the vehicle.
+
+```text
+Host            Port and protocol    Service                        Assessment
+192.168.50.1    53 udp, 67 udp       DNS and DHCP of the hotspot    Expected
+192.168.50.1    13400 tcp            DoIP                           Finding
+192.168.50.1    30490 udp            SOME/IP service discovery      Finding
+```
+
 **Expected result.** The passenger network only gives access to the Internet and to the services intended for passengers. No service of the internal networks of the vehicle is reachable.
 
 ### OMSP-INTNET-03.3 Client isolation
@@ -79,6 +97,8 @@ From a client connected to the network, discover the reachable hosts and service
 With two test clients, check whether one can reach the other over unicast, broadcast and multicast traffic.
 
 **Evidence.** Results of connection attempts between the two clients.
+
+**Example.** The second test client receives the multicast announcements of the first one and can open its shared folder. The result is Fail, because client isolation is not enabled or does not cover multicast traffic.
 
 **Expected result.** Client isolation is enabled, so passengers cannot reach each other's devices.
 
@@ -102,6 +122,30 @@ Check which networks the vehicle joins as a client, whether any network is preco
 
 **Expected result.** The vehicle only joins networks configured by the user, no open or shared service network is preconfigured, no service listens on the client interface, and all back end traffic uses TLS with certificate validation.
 
+### OMSP-INTNET-03.6 Wireless phone projection
+
+**Level.** L2
+
+For wireless Apple CarPlay and Android Auto, check how the phone obtains the Wi-Fi credentials (over Bluetooth after pairing or through another channel), whether the projection network is separate from the passenger network or shares its passphrase, whether the credentials change when another phone is paired, which services the head unit exposes on that network, and whether the projection software of the head unit is up to date.
+
+**Evidence.** Description of the credential exchange, the network used for projection, the services reachable from a device that joins it, and the versions of the projection components.
+
+**Example.** A head unit whose projection network uses the same fixed passphrase in every vehicle of the model, and exposes the projection service to any device that joins, fails, because the passphrase can be learned once and reused near any vehicle of that model.
+
+**Expected result.** Projection credentials are random, unique per vehicle and renewed for each paired phone, they are only delivered to an authenticated phone, the projection network only serves the paired phone, and projection components are patched through the update process of the vehicle.
+
+### OMSP-INTNET-03.7 Wireless stack and connection manager versions
+
+**Level.** L2
+
+Identify the Wi-Fi chipset firmware, the driver and the user space components that handle Wi-Fi (connection manager, supplicant, access point daemon, DHCP and DNS services), and compare their versions with known vulnerabilities such as FragAttacks and published flaws in connection managers. Check how these components are updated and with which privileges they run.
+
+**Evidence.** List of components with versions, the applicable vulnerabilities and their status, and the account and sandbox of each process.
+
+**Example.** A table with the columns component, version, origin (chipset vendor or open source project), known vulnerabilities, fixed in and privileges. A connection manager that runs as root and has a version affected by published remote code execution flaws is a finding of high severity, because any network that the vehicle joins or offers can reach it.
+
+**Expected result.** Wi-Fi components are supported and patched, known remotely exploitable vulnerabilities are fixed, and the processes that parse wireless traffic run with minimal privileges in a sandbox.
+
 ## Remediation
 
 * Use WPA3-Personal with Protected Management Frames, or transition mode during migration, and Wi-Fi Enhanced Open for open passenger networks.
@@ -109,6 +153,7 @@ Check which networks the vehicle joins as a client, whether any network is preco
 * Isolate the Wi-Fi network from the vehicle networks with a firewall in the hosting unit, enable client isolation and filter multicast discovery.
 * Expose only the services that passengers need, and bind internal services to internal interfaces.
 * Do not preconfigure service networks in production vehicles, and protect all back end traffic with TLS regardless of the link.
+* Generate phone projection credentials per vehicle and per paired phone, and keep the projection software, the connection manager and the Wi-Fi firmware patched over the air, running with minimal privileges.
 
 ## Tools
 
@@ -127,5 +172,7 @@ Check which networks the vehicle joins as a client, whether any network is preco
 * ["Dragonblood. Analysing WPA3's Dragonfly Handshake". Mathy Vanhoef and Eyal Ronen. 2019](https://wpa3.mathyvanhoef.com/)
 * ["FragAttacks. Security flaws in all Wi-Fi devices". Mathy Vanhoef. USENIX Security Symposium. 2021](https://www.fragattacks.com/)
 * ["Hacking the Mitsubishi Outlander PHEV hybrid". Pen Test Partners. 2016](https://www.pentestpartners.com/security-blog/hacking-the-mitsubishi-outlander-phev-hybrid-suv/)
+* ["TBONE". Ralf-Philipp Weinmann and Benedikt Schmotzle, Kunnamon and Comsecuris. 2021 (archived)](http://web.archive.org/web/20261114235312/https://kunnamon.io/tbone/)
+* ["Airborne: Wormable Zero-Click RCE in Apple AirPlay Puts Billions of Devices at Risk". Oligo Security Research. 2025](https://www.oligo.security/blog/airborne)
 * ["Free-Fall: Hacking Tesla from Wireless to CAN Bus". Sen Nie, Ling Liu and Yuefeng Du, Tencent Keen Security Lab. Black Hat USA. 2017](https://www.blackhat.com/docs/us-17/thursday/us-17-Nie-Free-Fall-Hacking-Tesla-From-Wireless-To-CAN-Bus-wp.pdf)
 * ["Railway Cybersecurity". ENISA. 2020](https://www.enisa.europa.eu/publications/railway-cybersecurity)

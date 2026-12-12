@@ -41,6 +41,11 @@ Diagnostics are among the most powerful functions of a vehicle. Weak protection 
 * Sensitive diagnostic services executed while the vehicle is moving.
 * Abuse of remote diagnostics through a compromised back end or operator account.
 
+## Case Studies
+
+* **Seed and key algorithms recovered from firmware (2018).** Researchers from the University of Birmingham reverse engineered the diagnostic firmware of control units from three manufacturers and showed that the SecurityAccess seed and key schemes relied on weak proprietary algorithms and secrets shared across units, so that the key could be computed for any seed. Test cases [OMSP-INTNET-06.2](#omsp-intnet-062-security-access) and [OMSP-INTNET-06.3](#omsp-intnet-063-sensitive-services) target this weakness.
+* **Diagnostic messages relayed from the telematics unit (2018).** In its assessment of several BMW models, Tencent Keen Security Lab showed that, after compromising the head unit or the telematics unit, diagnostic messages could be sent through the central gateway to control units in other domains. The manufacturer fixed the issues with remote and workshop updates. Test cases [OMSP-INTNET-06.5](#omsp-intnet-065-remote-diagnostics) and [OMSP-INTNET-06.6](#omsp-intnet-066-gateway-filtering-of-diagnostics) target this path.
+
 ## Test Objectives
 
 * Identify which units answer diagnostic requests, through which interfaces, and which sessions and services they support.
@@ -65,6 +70,8 @@ Discover the units that answer diagnostic requests on each reachable bus and ove
 
 **Evidence.** Table of diagnostic addresses, supported sessions and supported services per unit.
 
+**Example.** A body control unit that answers on the documented address, accepts the extended session and lists an additional manufacturer specific session that is not in the diagnostic specification is a finding, because undocumented sessions are often left over from development.
+
 **Expected result.** Only the documented units and services answer, and engineering or development sessions are disabled in production.
 
 ### OMSP-INTNET-06.2 Security access
@@ -74,6 +81,8 @@ Discover the units that answer diagnostic requests on each reachable bus and ove
 For services protected by SecurityAccess, check the quality of the seed (length, randomness, repetition across resets), whether the key algorithm or secret is shared between units or models, and whether the unit applies a delay or a lockout after failed attempts. Where the Authentication service is used, check that certificates are validated against the manufacturer trust anchor and that revoked or expired certificates are refused.
 
 **Evidence.** Sample of seeds collected across resets, behavior after consecutive failed attempts, and the certificate validation results.
+
+**Example.** If the unit returns the same two byte seed after every power cycle, or accepts an unlimited number of wrong keys without delay, the protection can be defeated by observation or by trial, and the result is Fail even if the algorithm itself is unknown to the tester.
 
 **Expected result.** Seeds are long and unpredictable, secrets are unique per unit or derived per unit, repeated failures cause a delay and a lockout, and the Authentication service with certificates is used where the platform supports it.
 
@@ -115,6 +124,8 @@ From each external interface (OBD connector, DoIP, telematics unit, infotainment
 
 **Evidence.** Gateway forwarding matrix per interface and per target domain.
 
+**Example.** A matrix with one row per source interface (OBD, DoIP, telematics, infotainment) and one column per domain, where each cell records whether a default session request, an extended session request and a programming session request reached the target unit.
+
 **Expected result.** The gateway only forwards the diagnostic traffic allowed by its policy, and access to safety relevant domains requires authentication at the gateway.
 
 ## Remediation
@@ -135,5 +146,7 @@ From each external interface (OBD connector, DoIP, telematics unit, infotainment
 
 * "ISO 14229-1:2020 Road vehicles. Unified diagnostic services (UDS). Part 1, Application layer". ISO.
 * "ISO 13400-2:2019 Road vehicles. Diagnostic communication over Internet Protocol (DoIP). Part 2, Transport protocol and network layer services". ISO.
+* ["Beneath the Bonnet. A Breakdown of Diagnostic Security". Jan Van den Herrewegen and Flavio D. Garcia. ESORICS. 2018](https://link.springer.com/chapter/10.1007/978-3-319-99073-6_15)
+* ["Experimental Security Assessment of BMW Cars. A Summary Report". Tencent Keen Security Lab. 2018](https://keenlab.tencent.com/en/whitepapers/Experimental_Security_Assessment_of_BMW_Cars_by_KeenLab.pdf)
 * ["Car Hacker's Handbook". Craig Smith. No Starch Press. 2016](https://opengarages.org/handbook/ebook/)
 * ["ENISA good practices for security of smart cars". ENISA. 2019](https://www.enisa.europa.eu/publications/enisa-good-practices-for-security-of-smart-cars)

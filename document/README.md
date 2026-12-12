@@ -1,4 +1,4 @@
-# OMSP 3.0 table of contents
+# OMSP 3.1 table of contents
 
 * [Testing methodology](./Methodology.md), with identifiers, assessment levels, scope, rules of engagement and the rating of findings
 * [Checklist](./Checklist.md), with every control and test case in a single page
@@ -24,6 +24,7 @@
 	* [OMSP-CONTROL-01 Distributed control core](./Control_Center/OMSP-CONTROL-01.md)
 	* [OMSP-CONTROL-02 Centralized control core](./Control_Center/OMSP-CONTROL-02.md)
 	* [OMSP-CONTROL-03 Debug interfaces and firmware protection](./Control_Center/OMSP-CONTROL-03.md)
+	* [OMSP-CONTROL-04 Vehicle security monitoring and incident response](./Control_Center/OMSP-CONTROL-04.md)
 
 * [**OMSP-IFACE** Driving Interface](./Driving_Interface/)
 	* [OMSP-IFACE-01 Physical interfaces](./Driving_Interface/OMSP-IFACE-01.md)
@@ -44,6 +45,7 @@
 	* [OMSP-INFO-04 Screen](./Infotainment/OMSP-INFO-04.md)
 	* [OMSP-INFO-05 Web browser](./Infotainment/OMSP-INFO-05.md)
 	* [OMSP-INFO-06 Personal data in the vehicle](./Infotainment/OMSP-INFO-06.md)
+	* [OMSP-INFO-07 In-vehicle AI and voice assistants](./Infotainment/OMSP-INFO-07.md)
 
 * [**OMSP-INTNET** Internal Network](./Internal_Network/)
 	* [OMSP-INTNET-01 Physical access to network](./Internal_Network/OMSP-INTNET-01.md)
@@ -78,6 +80,6 @@
 
 ## Coverage
 
-OMSP 3.0 includes 11 control categories, 49 controls and 287 test cases, of which 50 are level L1, 180 are level L2 and 57 are level L3.
+OMSP 3.1 includes 11 control categories, 51 controls and 408 test cases, of which 70 are level L1, 263 are level L2 and 75 are level L3. The controls describe 168 public case studies that link real incidents and research to the test cases that would detect them.
 
 ![Test cases by category and level](../images/omsp-coverage.svg)

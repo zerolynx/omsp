@@ -39,6 +39,13 @@ sequenceDiagram
 * Extraction or use of a key from another device.
 * Use of a shared, revoked or terminated key, or of a key whose restrictions are not enforced.
 * Owner pairing performed by someone who does not own the vehicle.
+* Use of a forwarded key invitation, or of a key that stays on a lost device.
+
+## Case Studies
+
+* **Ghost Peak (2022).** Researchers from ETH Zurich and TU Darmstadt showed a distance reduction attack against HRP UWB ranging between Apple U1 chips, and between U1 chips and NXP or Qorvo chips, which are used to secure car entry and start. With inexpensive equipment and no cryptographic keys, a device 12 metres away appeared at 0 metres with a success probability of up to 4%. Test case [OMSP-OPCLOSE-06.6](#omsp-opclose-066-secure-ranging-configuration) checks the ranging configuration and its evaluation against this class of attack.
+* **Clock imperfections and UWB ranging (2023).** A paper presented at USENIX Security showed that transceiver clock imperfections enable distance reduction, demonstrated on commercial IEEE 802.15.4z chips from 10 metres to 0 metres and shown analytically against a draft of IEEE 802.15.4ab, and proposed a countermeasure. Test case [OMSP-OPCLOSE-06.6](#omsp-opclose-066-secure-ranging-configuration) applies.
+* **UWB fitted but not enforced (2024).** Researchers at GoGoByte relayed the keyless entry of the latest Tesla Model 3, which had UWB, and unlocked it with less than a hundred dollars of radio equipment. The manufacturer answered that UWB ranging would be enforced once reliability improvements were complete, and the researchers advised owners to enable PIN to drive. Test cases [OMSP-OPCLOSE-06.1](#omsp-opclose-061-distance-bounding) and [OMSP-OPCLOSE-06.2](#omsp-opclose-062-fallback) detect a vehicle that has UWB but still decides on signal strength.
 
 ## Test Objectives
 
@@ -46,6 +53,7 @@ sequenceDiagram
 * Determine whether distance measurement can be manipulated.
 * Determine whether keys are protected in hardware and whether pairing, sharing and revocation work as expected.
 * Determine whether the vehicle falls back to less secure methods.
+* Determine whether shared key invitations are bound to their recipient and whether keys on lost devices can be terminated.
 
 ## Before You Start
 
@@ -64,6 +72,8 @@ With the key at different distances, including just outside the unlock and start
 
 **Evidence.** Positions tested, measured distances reported by the vehicle where available, and the result of each attempt.
 
+**Example.** A table with the columns key position, true distance, distance reported by the vehicle, unlock result and start result, with and without the relay test setup. A vehicle that unlocks through the relay with the phone 10 metres away, while its diagnostic data shows that no UWB ranging session took place, is a fail.
+
 **Expected result.** The vehicle only opens and starts within the specified zones, and relays do not extend them.
 
 ### OMSP-OPCLOSE-06.2 Fallback
@@ -73,6 +83,8 @@ With the key at different distances, including just outside the unlock and start
 Disable UWB (for example, by using a phone without UWB or by shielding the antennas) and check whether the vehicle falls back to opening based only on BLE signal strength.
 
 **Evidence.** Behavior of passive entry and start with UWB unavailable, and the messages shown to the user.
+
+**Example.** A phone without UWB that still opens the doors passively when the user touches the handle is a finding, unless this mode requires an action in the application or on the watch and the client has accepted it explicitly.
 
 **Expected result.** Passive entry and start are not available without secure ranging, or require an explicit user action.
 
@@ -94,6 +106,8 @@ Share a key with another test user, with restrictions (time, speed, functions), 
 
 **Evidence.** Timeline of sharing, use and revocation, and the result of each attempt with the shared key.
 
+**Example.** A timeline with the columns time, action (share, use, revoke), connectivity of the vehicle and of the phone, and result. A shared key limited to unlocking that can also start the vehicle, or a revoked key that still works because the vehicle was offline, is a fail.
+
 **Expected result.** Restrictions are enforced by the vehicle, and revocation is effective as soon as possible and before the next use of the key.
 
 ### OMSP-OPCLOSE-06.5 Owner pairing
@@ -114,6 +128,8 @@ Review the UWB configuration with the supplier documentation and laboratory meas
 
 **Evidence.** Ranging configuration, key derivation for the STS, and the results of the supplier evaluation or of the laboratory check.
 
+**Example.** Evidence that lists, for each anchor and each phone model, the UWB chip and firmware version, the channel, the STS packet configuration, how the STS key is derived for each session, and the published attacks (such as Ghost Peak) against which the receiver was evaluated, with the result of each evaluation.
+
 **Expected result.** Ranging uses a secure STS configuration with fresh keys for every session, the receiver applies integrity checks to the first path detection, and distance reduction has been evaluated and mitigated.
 
 ### OMSP-OPCLOSE-06.7 Unlock and start zones
@@ -124,7 +140,33 @@ With a valid key, walk around the vehicle and check where the doors unlock and f
 
 **Evidence.** Map of the positions where unlocking and starting were possible.
 
+**Example.** A plan view of the vehicle with a grid of half metre squares, marking where the doors unlocked and where starting was allowed. Starting with the phone on the roof, or unlocking from three metres in front of the bonnet, is a finding.
+
 **Expected result.** The vehicle unlocks only close to the doors and starts only when the key is inside the cabin.
+
+### OMSP-OPCLOSE-06.8 Shared key invitations
+
+**Level.** L2
+
+Share a key with a test user and check how the invitation is delivered and activated, whether it can be forwarded and activated on a device of another person, whether activation needs a code delivered through a separate channel, and whether the owner can see which device holds the shared key.
+
+**Evidence.** Steps of the invitation, the result of activating a forwarded invitation on a third test device, and the information shown to the owner.
+
+**Example.** An invitation sent by message that can be activated on any phone, without an activation code and without showing the owner which device received the key, is a fail.
+
+**Expected result.** Invitations are bound to the intended recipient, activation needs a code shared through a separate channel or an equivalent check, invitations expire, and the owner can see and terminate every shared key.
+
+### OMSP-OPCLOSE-06.9 Termination after device loss
+
+**Level.** L2
+
+Simulate the loss of a test phone that holds an owner or shared key, terminate the key from the manufacturer account or from the vehicle, and check whether the key stops working, including when the lost phone is offline or in power reserve mode. Check also what happens to the key when the phone is erased.
+
+**Evidence.** Termination steps, the time until the key stops working, and the result of attempts with the lost phone in each state.
+
+**Example.** A key that keeps opening the vehicle hours after it was terminated from the account, while the vehicle was online, is a fail.
+
+**Expected result.** Keys can be terminated remotely by the owner, the vehicle stops accepting a terminated key at the latest at its next connection to the back end, and erasing the phone removes its keys.
 
 ## Remediation
 
@@ -133,6 +175,7 @@ With a valid key, walk around the vehicle and check where the doors unlock and f
 * Store keys only in secure elements.
 * Require proof of ownership, presence in the vehicle and a single use password for owner pairing.
 * Enforce sharing restrictions on the vehicle and propagate revocations quickly.
+* Bind shared key invitations to their recipient, and let owners terminate the keys of lost devices remotely.
 
 ## Tools
 
@@ -148,4 +191,8 @@ With a valid key, walk around the vehicle and check where the doors unlock and f
 * ["Relay Attacks on Passive Keyless Entry and Start Systems in Modern Cars". Aurélien Francillon, Boris Danev and Srdjan Capkun. NDSS. 2011](https://www.ndss-symposium.org/ndss2011/relay-attacks-on-passive-keyless-entry-and-start-systems-in-modern-cars/)
 * ["UWB with Pulse Reordering: Securing Ranging against Relay and Physical-Layer Attacks". Mridula Singh, Patrick Leu and Srdjan Capkun. NDSS. 2019](https://www.ndss-symposium.org/ndss-paper/uwb-with-pulse-reordering-securing-ranging-against-relay-and-physical-layer-attacks/)
 * ["Ghost Peak: Practical Distance Reduction Attacks Against HRP UWB Ranging". Patrick Leu and others. USENIX Security. 2022](https://www.usenix.org/conference/usenixsecurity22/presentation/leu)
+* ["Security analysis of IEEE 802.15.4z/HRP UWB time-of-flight distance measurement". Mridula Singh, Marc Roeschlin, Ezzat Zalzala, Patrick Leu and Srdjan Capkun. ACM WiSec. 2021](https://doi.org/10.1145/3448300.3467831)
+* ["Time for Change: How Clocks Break UWB Secure Ranging". Claudio Anliker, Giovanni Camurati and Srdjan Capkun. USENIX Security. 2023](https://www.usenix.org/conference/usenixsecurity23/presentation/anliker)
+* ["Secure Ranging with IEEE 802.15.4z HRP UWB". Xiliang Luo, Cem Kalkanli, Hao Zhou, Pengcheng Zhan and Moche Cohen. IEEE S&P. 2024](https://arxiv.org/abs/2312.03964)
+* ["Teslas can still be stolen with a cheap radio hack despite new keyless tech". Andy Greenberg. WIRED, republished by Ars Technica. 2024](https://arstechnica.com/cars/2024/05/teslas-can-still-be-stolen-with-a-cheap-radio-hack-despite-new-keyless-tech/)
 * "IEEE 802.15.4z-2020. Amendment 1, Enhanced Ultra Wideband (UWB) Physical Layers (PHYs) and Associated Ranging Techniques". IEEE.

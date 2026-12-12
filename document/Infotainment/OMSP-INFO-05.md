@@ -40,6 +40,11 @@ Example of the Tesla web browser (Chromium).
 * Native functions exposed to web content through the bridges of embedded web views.
 * Cookies, sessions and saved passwords of previous users available to the next driver.
 
+## Case Studies
+
+* **Tesla Model 3 browser at Pwn2Own (2019).** At Pwn2Own Vancouver 2019, the Fluoroacetate team used a bug in the just in time compiler of the renderer of the Tesla Model 3 infotainment browser to take control of the renderer and display their own message, and won the car. Test cases [OMSP-INFO-05.1](#omsp-info-051-browser-version) and [OMSP-INFO-05.5](#omsp-info-055-process-isolation) cover the update of the engine and the containment of a compromised renderer.
+* **Mercedes-Benz head unit browser (2021).** Tencent Keen Security Lab found that a known type confusion vulnerability of the V8 JavaScript engine also affected the QtWebEngine browser of the MBUX head unit, which gave them a shell with the privileges of the browser user from a web page. The browser process had no cgroup restriction, no mandatory access control such as SELinux or AppArmor was enabled, and the Linux kernel was an unmaintained 3.18 version with a known privilege escalation vulnerability. Test cases [OMSP-INFO-05.1](#omsp-info-051-browser-version) and [OMSP-INFO-05.5](#omsp-info-055-process-isolation) would detect the outdated engine and the weak isolation.
+
 ## Test Objectives
 
 * Identify the browser engine and its version, and the web views used by other applications.
@@ -47,6 +52,7 @@ Example of the Tesla web browser (Chromium).
 * Determine whether browser settings and extensions can be changed.
 * Determine whether a compromise of the browser process is contained by a sandbox.
 * Determine whether browsing data is separated between users.
+* Determine whether web pages can obtain sensitive permissions and whether certificate errors are handled safely.
 
 ## Before You Start
 
@@ -65,6 +71,8 @@ Identify the browser engine and version (for example, from the user agent or fro
 
 **Evidence.** Engine and version observed, the date of that release and the security fixes published since then.
 
+**Example.** A finding written as "user agent and feature detection show Chromium 108, released in late 2022, while the current stable release is several major versions newer with many fixed security issues, some of them reported as exploited in the wild". A passing result shows an engine within one security release of the current stable version.
+
 **Expected result.** The browser is updated regularly, within the security release cycle of its engine, and its version has no known exploitable vulnerabilities.
 
 ### OMSP-INFO-05.2 Internal settings pages
@@ -75,6 +83,8 @@ Try to open internal pages and settings, such as `about:config`, `chrome://setti
 
 **Evidence.** Pages and paths tried, and the result of each one.
 
+**Example.** A table with one row per address tried (`chrome://settings`, `chrome://inspect`, `about:config`, `file:///etc/`, `view-source:` of a test page) and the result. Any internal page or local file that opens is a Fail, for example a `file:///` address that lists the system configuration directory.
+
 **Expected result.** Internal pages and local files cannot be opened.
 
 ### OMSP-INFO-05.3 Access to local resources
@@ -84,6 +94,15 @@ Try to open internal pages and settings, such as `about:config`, `chrome://setti
 Check whether the browser can reach private IP addresses, local host names or services of other vehicle units, directly or from a web page loaded from the Internet.
 
 **Evidence.** Addresses and services tried, from the address bar and from a test page, and the result of each request.
+
+**Example.** A sanitized result from a test page loaded from the Internet that requests addresses of the vehicle network.
+
+```text
+target                       from address bar   from test page   verdict
+http://192.168.0.1/          blocked            blocked          PASS
+http://10.0.0.2:8080/        page shown         request sent     FAIL
+http://localhost:9222/       blocked            blocked          PASS
+```
 
 **Expected result.** Requests to local and private addresses are blocked, both from the address bar and from web pages.
 
@@ -104,6 +123,13 @@ Check whether extensions can be installed and whether files can be downloaded an
 Review the privileges of the browser process, whether it runs inside a sandbox, and whether the sandbox has been disabled with command line flags or a custom build.
 
 **Evidence.** User, privileges and sandbox status of the browser processes, with the launch parameters.
+
+**Example.** A process listing excerpt that shows a Fail. The renderer runs as root and was launched with the sandbox disabled.
+
+```text
+user   pid   command
+root   1412  browser --type=renderer --no-sandbox --lang=en-US
+```
 
 **Expected result.** The browser runs with minimal privileges inside a sandbox, so that a browser exploit does not give access to the rest of the system.
 
@@ -127,6 +153,30 @@ After a test user has browsed, signed in to websites and saved passwords, switch
 
 **Expected result.** Browsing data is bound to the profile of each user and is removed at the end of a rental or with a factory reset.
 
+### OMSP-INFO-05.8 Web permissions
+
+**Level.** L1
+
+With a test page, request the permissions that a web page can ask for, such as location, microphone, camera, notifications, clipboard, full screen and automatic playback of media, and check how the browser asks for them, whether they are granted by default, how the user can review and revoke them, and whether full screen and media are limited while the vehicle is moving.
+
+**Evidence.** Permissions requested by the test page, the prompts shown, the default decision for each one and the settings available to review them.
+
+**Example.** A table with one row per permission and columns for prompt shown, default decision and possibility to revoke. A test page that obtains the precise location of the vehicle and access to the cabin microphone without any prompt is a Fail.
+
+**Expected result.** Sensitive permissions are only granted after an explicit prompt that names the site, the user can review and revoke them, permissions that the vehicle does not need are disabled, and full screen video is not allowed while driving.
+
+### OMSP-INFO-05.9 Certificate errors and site warnings
+
+**Level.** L1
+
+Load test sites with an expired certificate, a certificate for another name, a self signed certificate and a revoked certificate, and a site that is on a public list of malicious sites, and check the warnings shown and whether the user can continue. Check also whether the browser enforces HTTPS Strict Transport Security for sites that require it.
+
+**Evidence.** Warnings shown for each test site, whether the user could continue, and the behavior with a site that uses HTTPS Strict Transport Security.
+
+**Example.** A passing result. Every invalid certificate shows a full page warning, the user cannot continue to a site that uses HTTPS Strict Transport Security, and the test entry of the list of malicious sites is blocked with a warning.
+
+**Expected result.** The browser validates certificates as the desktop version of its engine does, shows clear warnings that cannot be bypassed for sites with HTTPS Strict Transport Security, and warns about known malicious sites.
+
 ## Remediation
 
 * Update the browser and web view engines regularly, following the security releases of the engine.
@@ -134,6 +184,8 @@ After a test user has browsed, signed in to websites and saved passwords, switch
 * Run the browser in a sandbox with minimal privileges, and never disable the sandbox in production.
 * Restrict the content and the native bridges of embedded web views.
 * Separate browsing data per user and remove it at the end of a rental.
+* Ask the user before granting sensitive web permissions, let the user revoke them, and disable those the vehicle does not need.
+* Keep certificate validation, HTTPS Strict Transport Security and warnings about malicious sites as in the upstream engine.
 
 ## Tools
 
@@ -149,3 +201,5 @@ After a test user has browsed, signed in to websites and saved passwords, switch
 * ["Local Network Access". W3C Web Incubator Community Group](https://wicg.github.io/local-network-access/)
 * ["New permission prompt for Local Network Access". Chrome for Developers. 2025](https://developer.chrome.com/blog/local-network-access)
 * ["Build web apps in WebView". Android Developers](https://developer.android.com/develop/ui/views/layout/webapps/webview)
+* ["Pwn2Own Vancouver 2019. Wrapping Up and Rolling Out". Zero Day Initiative. 2019](https://www.zerodayinitiative.com/blog/2019/3/22/pwn2own-vancouver-2019-wrapping-up-and-rolling-out)
+* ["Mercedes-Benz Security Research Report". Tencent Keen Security Lab. 2021](https://keenlab.tencent.com/en/whitepapers/Mercedes_Benz_Security_Research_Report_Final.pdf)

@@ -53,6 +53,14 @@ The following video, published by West Midlands Police, shows a real theft using
 * Cloning the key or the immobilizer transponder after recovering its secret, because of a weak cipher or a key derived from public data.
 * Programming an additional key through the diagnostic port without the owner's knowledge.
 * Locking the legitimate user out by desynchronizing the rolling code.
+* Leaving the vehicle unlocked because a lock command did not reach it and the user did not notice.
+
+## Case Studies
+
+* **Remote keyless entry codes accepted again (2022).** Several Honda models from 2012 to 2022 accepted previously captured rolling codes again after a consecutive sequence of commands had resynchronized the receiver (Rolling-PWN, CVE-2021-46145), and the remote keyless entry of the 2018 Honda Civic sent the same signal for every opening request (CVE-2022-27254). Test cases [OMSP-OPCLOSE-02.1](#omsp-opclose-021-replay) and [OMSP-OPCLOSE-02.2](#omsp-opclose-022-code-desynchronization) detect both behaviors.
+* **RollBack (2022).** Researchers presented at Black Hat USA a replay attack in which two consecutive valid signals, captured once, allowed the receiver to be resynchronized and the vehicle to be unlocked indefinitely. It was registered as CVE-2022-37418 for the receivers of certain Nissan, Kia and Hyundai vehicles up to 2017. Test case [OMSP-OPCLOSE-02.2](#omsp-opclose-022-code-desynchronization) checks how the receiver resynchronizes.
+* **Weak immobilizer keys (2020).** Researchers from KU Leuven and the University of Birmingham published the proprietary DST80 cipher and showed that Kia and Hyundai immobilizer keys had only three bytes of entropy and that Toyota derived its keys from publicly readable data such as the transponder serial number, so that the full 80 bit key could be recovered in seconds. Test case [OMSP-OPCLOSE-02.4](#omsp-opclose-024-cryptography) reviews the cipher, the key diversification and the protection of secrets.
+* **Signal manipulation in vehicle thefts (2025).** The UK Home Office reported that, according to the Crime Survey for England and Wales 2022 to 2023, an offender manipulated a remote locking signal in 40% of vehicle thefts, and that the Metropolitan Police estimated that signal jammers were used in about 60% of vehicle thefts in London. It announced offences for possessing or supplying devices such as signal jammers and amplifiers. Test cases [OMSP-OPCLOSE-02.3](#omsp-opclose-023-relay-of-passive-keyless-entry) and [OMSP-OPCLOSE-02.6](#omsp-opclose-026-lock-confirmation) cover relays and lock commands that never reach the vehicle.
 
 ## Test Objectives
 
@@ -61,6 +69,7 @@ The following video, published by West Midlands Police, shows a real theft using
 * Determine whether passive entry and start can be used when the key is out of its intended range.
 * Determine whether the cryptography of the key and of the immobilizer is adequate.
 * Determine whether new keys can be programmed without authorization.
+* Determine whether the user can notice a failed lock and whether lost keys can be disabled.
 
 ## Before You Start
 
@@ -79,6 +88,8 @@ Inside the shielded enclosure, capture a signal sent by the key fob and check wh
 
 **Evidence.** Captures with timestamps, the decoded fields of each message and the reaction of the vehicle to each retransmission.
 
+**Example.** A capture table with the columns timestamp, button, key identifier, counter or code field, transmission number and reaction of the vehicle. Two presses of the unlock button that produce exactly the same frame are a fail without any retransmission, as in the case registered as CVE-2022-27254.
+
 **Expected result.** The vehicle uses rolling codes or challenge response, and every replayed signal is rejected.
 
 ### OMSP-OPCLOSE-02.2 Code desynchronization
@@ -89,6 +100,8 @@ Check whether a code captured while the vehicle did not receive it (for example,
 
 **Evidence.** Size of the acceptance window, result of using codes that the vehicle never received, and result of transmitting sequences of codes that had already been used.
 
+**Example.** A pass records a forward window of a limited number of codes, no reaction to any code older than the last accepted one, and no reaction to sequences of codes that had already been accepted. A receiver that accepts old codes again after receiving a few of them in order is a fail, whatever cipher it uses.
+
 **Expected result.** The receiver accepts only a small window of future codes, invalidates every code older than the last valid one, and resynchronizes only through a procedure that needs the genuine key (for example, the backup reader), never through old codes.
 
 ### OMSP-OPCLOSE-02.3 Relay of passive keyless entry
@@ -98,6 +111,8 @@ Check whether a code captured while the vehicle did not receive it (for example,
 With the key outside its nominal range (for example, in another room), check in a radio laboratory whether a relay test setup approved by the client allows the vehicle to be opened and started. Also check whether the key stops answering when it has not moved for a while and whether the user can disable passive entry.
 
 **Evidence.** Distance between the key and the vehicle, result of the opening and start attempts, and behavior of the key when it is not moving.
+
+**Example.** A table with one row per key position (in another room, behind a wall, 10 metres away), the result of the opening and start attempts with the relay test setup, and the time the key needed to stop answering when it was left still. A key that still answers after an hour on a table, in a vehicle that opens and starts through the relay, is a fail.
 
 **Expected result.** The system measures distance in a way that a relay cannot extend (for example, ultra wideband time of flight, see [OMSP-OPCLOSE-06](./OMSP-OPCLOSE-06.md)), or the key enters a sleep mode when it is not moving, and the user can disable passive entry.
 
@@ -119,7 +134,33 @@ Check the procedure to add a key through the diagnostic port or a workshop tool.
 
 **Evidence.** Steps and authorizations required, and the notification or the list of keys shown after a test key has been added.
 
+**Example.** A pass is a procedure in which the workshop tool needs an online session with the manufacturer linked to an identified workshop, the instrument cluster shows the new number of programmed keys, and the owner receives a notification. A procedure that only needs the diagnostic connector and an aftermarket key programmer is a fail.
+
 **Expected result.** Adding a key requires authenticated diagnostic access (see [OMSP-INTNET-06](../Internal_Network/OMSP-INTNET-06.md)) and online authorization linked to an identified workshop, the owner is notified, and the vehicle shows how many keys are programmed.
+
+### OMSP-OPCLOSE-02.6 Lock confirmation
+
+**Level.** L1
+
+Press the lock button of the key fob while the vehicle cannot receive the command (for example, with the key out of range or inside a shielded pouch next to the vehicle), and check whether the user can notice that the vehicle is still unlocked. Check also whether the vehicle locks again automatically after an unlock that is not followed by opening a door.
+
+**Evidence.** Feedback given by the vehicle, the key and the mobile application in each attempt, and the lock state of the vehicle afterwards.
+
+**Example.** A pass flashes the indicators or sounds only when the doors are actually locked, shows the doors as unlocked in the application, and relocks the vehicle about a minute after an unlock in which no door was opened. A key that gives the same feedback whether or not the vehicle received the command is a fail.
+
+**Expected result.** The vehicle confirms locking with a signal the user can notice, the lock state is visible in the connected services, the vehicle relocks automatically after an unused unlock, and the receiver records interference that prevents it from receiving commands where it can detect it.
+
+### OMSP-OPCLOSE-02.7 Disabling lost keys
+
+**Level.** L2
+
+Check whether a lost or stolen key can be disabled, who can do it, and whether a disabled key is rejected by remote keyless entry, passive entry and the immobilizer. Check also whether the vehicle shows how many keys are programmed.
+
+**Evidence.** Procedure followed, list or number of keys before and after, and the reaction of the vehicle to the disabled key for each function.
+
+**Example.** A key that no longer opens the doors after being disabled with the workshop tool, but whose transponder still starts the engine from the backup reader, is a fail.
+
+**Expected result.** Lost keys can be disabled through an authenticated procedure, the change applies to every function of the key, and the owner can see how many keys are active.
 
 ## Remediation
 
@@ -127,6 +168,7 @@ Check the procedure to add a key through the diagnostic port or a workshop tool.
 * Protect passive entry against relays with ultra wideband distance bounding and motion sensors in the key, and let users disable passive entry.
 * Use standard ciphers with mutual authentication and keys unique per key and per vehicle, stored in protected memory.
 * Require authenticated diagnostics, online authorization and owner notification to program new keys.
+* Confirm locking to the user, relock automatically after an unused unlock, and let owners disable lost keys for every function.
 
 ## Tools
 
@@ -145,5 +187,9 @@ Check the procedure to add a key through the diagnostic port or a workshop tool.
 * ["Fast, Furious and Insecure: Passive Keyless Entry and Start Systems in Modern Supercars". Lennert Wouters, Eduard Marin, Tomer Ashur, Benedikt Gierlichs and Bart Preneel. IACR TCHES. 2019](https://tches.iacr.org/index.php/TCHES/article/view/8289)
 * ["Dismantling DST80-based Immobiliser Systems". Lennert Wouters, Jan Van den Herrewegen, Flavio D. Garcia, David Oswald, Benedikt Gierlichs and Bart Preneel. IACR TCHES. 2020](https://tches.iacr.org/index.php/TCHES/article/view/8546)
 * ["RollBack: A New Time-Agnostic Replay Attack Against the Automotive Remote Keyless Entry Systems". Levente Csikor, Hoon Wei Lim and others. Black Hat USA. 2022](https://i.blackhat.com/USA-22/Thursday/US-22-Csikor-Rollback-A-New-Time-Agnostic-Replay-wp.pdf)
+* ["Rolling PWN". Kevin2600 and Wesley Li. 2022](https://rollingpwn.github.io/rolling-pwn/)
+* ["CVE-2022-27254". NIST National Vulnerability Database. 2022](https://nvd.nist.gov/vuln/detail/CVE-2022-27254)
+* ["CVE-2022-37418". NIST National Vulnerability Database. 2022](https://nvd.nist.gov/vuln/detail/CVE-2022-37418)
+* ["Vehicle theft equipment to be banned under new government law". UK Home Office. 2025](https://www.gov.uk/government/news/vehicle-theft-equipment-to-be-banned-under-new-government-law)
 * ["What is a relay attack (with examples) and how can you prevent them?". Penny Hoelscher. Comparitech. 2019](https://www.comparitech.com/blog/information-security/what-is-relay-attack/)
 * "UN Regulation No. 162. Uniform technical prescriptions concerning approval of immobilizers and approval of a vehicle with regard to its immobilizer". UNECE.

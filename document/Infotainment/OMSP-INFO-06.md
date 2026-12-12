@@ -39,6 +39,13 @@ flowchart LR
 * Disclosure of data to someone who is not entitled to it through access or data sharing requests.
 * Images or audio of occupants kept or transmitted without their knowledge.
 
+## Case Studies
+
+* **Privacy review of 25 car brands (2023).** The Mozilla Foundation reviewed the privacy practices of 25 major car brands and all of them failed. The brands collected personal data from sensors, connected phones, applications and telematics, many said they could share or sell it, and the researchers could not confirm whether any brand encrypted all the personal information stored in its vehicles. Test cases [OMSP-INFO-06.1](#omsp-info-061-data-inventory), [OMSP-INFO-06.3](#omsp-info-063-encryption-at-rest) and [OMSP-INFO-06.5](#omsp-info-065-data-sent-to-the-back-end) check these points on a specific vehicle.
+* **Driving data sold to consumer reporting agencies (2025).** The United States Federal Trade Commission alleged that General Motors and OnStar collected precise location and driver behavior data from connected vehicles and sold it to third parties, including consumer reporting agencies that used it for insurance, without the affirmative express consent of the drivers, who then lost coverage or paid higher premiums. The proposed order banned this sharing for five years and required consent, data minimization, a retention schedule and deletion on request. Test cases [OMSP-INFO-06.8](#omsp-info-068-driving-behavior-programs-and-third-party-sharing), [OMSP-INFO-06.5](#omsp-info-065-data-sent-to-the-back-end) and [OMSP-INFO-06.9](#omsp-info-069-retention-and-deletion-of-location-and-driving-data) cover these practices.
+* **Personal data in salvaged vehicles (2019).** A security researcher extracted unencrypted video, phone books, calendar entries and other personal data from the computers of crashed Tesla Model S, Model X and Model 3 vehicles bought at salvage, data that had not been removed before the vehicles were sold. Test cases [OMSP-INFO-06.3](#omsp-info-063-encryption-at-rest) and [OMSP-INFO-06.4](#omsp-info-064-factory-reset) would detect it.
+* **Retention of security camera recordings (2023).** After an investigation by the Dutch Data Protection Authority, Tesla changed its Sentry Mode, which filmed continuously around the parked vehicle and kept the images for one hour, so that it is off by default, records only after the vehicle is touched, keeps one minute of footage by default and up to ten minutes, and shows that it is recording. Test cases [OMSP-INFO-06.1](#omsp-info-061-data-inventory) and [OMSP-INFO-06.9](#omsp-info-069-retention-and-deletion-of-location-and-driving-data) review the data kept and its retention, and the camera function itself is covered in [OMSP-SENSOR-04](../Sensors/OMSP-SENSOR-04.md).
+
 ## Test Objectives
 
 * Identify the personal data stored in the vehicle and in its units.
@@ -46,6 +53,7 @@ flowchart LR
 * Determine whether the data is encrypted at rest.
 * Determine whether a factory reset removes all personal data.
 * Determine which personal data leaves the vehicle, and whether access and data sharing requests are protected.
+* Determine whether driving behavior and location data are shared only with consent and kept only for the stated periods.
 
 ## Before You Start
 
@@ -64,6 +72,16 @@ Pair a test phone, use navigation, save profiles, sign in to services and connec
 
 **Evidence.** Inventory of personal data with its location (interface, unit, file or database) and whether it is documented in the privacy notice.
 
+**Example.** An inventory with one row per data item.
+
+```text
+data item            location                          documented   retention observed
+contacts             /data/bt/phonebook.db             yes          until phone removed
+recent destinations  /data/nav/history.db              yes          no limit, 2 years found
+Wi-Fi passphrases    /data/misc/wifi/networks.conf     no           until reset
+voice recordings     /data/assistant/cache/            no           30 days
+```
+
 **Expected result.** The vehicle only stores the data it needs, documents it to the user, and keeps it only as long as needed.
 
 ### OMSP-INFO-06.2 Access by later users
@@ -73,6 +91,8 @@ Pair a test phone, use navigation, save profiles, sign in to services and connec
 Without the paired phone, check whether a new user can see contacts, messages, call history, destinations, Wi-Fi passwords, accounts or the garage door opener of the previous user.
 
 **Evidence.** Data of the previous user visible to the new user, with screenshots.
+
+**Example.** A finding recorded with screenshots. Without the paired phone present, a new driver profile shows the recent destinations of the previous driver, including an address labelled home, and the garage door opener still works.
 
 **Expected result.** Personal data is bound to the profile of each user and protected when that user is not present.
 
@@ -94,6 +114,8 @@ Perform a factory reset, as a user selling the vehicle would, and check whether 
 
 **Evidence.** Data found after the reset in each location, and the state of the back end account.
 
+**Example.** A table with one row per location checked after the reset (interface, user data partition, navigation database, telematics unit, back end account), the data found and the verdict. The vehicle still linked to the previous owner's account in the back end, which can still read its location, is a Fail even if the head unit is empty.
+
 **Expected result.** The reset removes all personal data from the vehicle, unlinks the vehicle from the previous owner's account, and revokes the previous owner's access.
 
 ### OMSP-INFO-06.5 Data sent to the back end
@@ -104,6 +126,13 @@ Observe the telematics traffic of a test vehicle and the data available in the b
 
 **Evidence.** Data observed per category with its frequency and precision, compared with the privacy notice and the privacy settings selected.
 
+**Example.** A sanitized excerpt of a telematics message sent while location sharing was disabled in the privacy settings. The precise position and the harsh braking events are a Fail, because they contradict the user's choice.
+
+```json
+{"vin": "VIN_A", "ts": "2026-04-11T07:58:12Z", "lat": "REDACTED", "lon": "REDACTED",
+ "events": [{"type": "harsh_brake", "speed_kmh": 62}], "privacy_location": "off"}
+```
+
 **Expected result.** Only the data described in the privacy notice is sent, location and behavior data respect the user's choices, and data required by law, such as eCall, is only transmitted when the function is triggered.
 
 ### OMSP-INFO-06.6 Data access and sharing requests
@@ -113,6 +142,8 @@ Observe the telematics traffic of a test vehicle and the data available in the b
 Use the process offered to users to access their data and to share it with third parties, and check how the requester is identified, whether the response is complete and in a usable format, and whether a previous owner or someone who only knows the VIN can obtain data of the current user.
 
 **Evidence.** Steps of the request process, the identity checks performed and the data delivered.
+
+**Example.** A passing result. A request made with only the VIN and an email address is refused, the owner's request requires a new sign in with a second factor, and the data delivered covers only the period in which the requester owned the vehicle.
 
 **Expected result.** Only the user who is entitled to the data can obtain it or share it, after strong authentication, and the data delivered is complete and limited to that user and that vehicle.
 
@@ -126,6 +157,30 @@ For driver monitoring cameras, cabin cameras and voice assistants, check whether
 
 **Expected result.** Images used for driver monitoring are processed in the vehicle and not kept, recording is indicated to occupants, audio and images only leave the vehicle with consent, and only authorized system functions can access them.
 
+### OMSP-INFO-06.8 Driving behavior programs and third party sharing
+
+**Level.** L2
+
+Identify the programs that use driving behavior or location data, such as driving scores, usage based insurance, fleet reports and partner offers, and the third parties that receive the data (insurers, data brokers, consumer reporting agencies, advertisers). With a test account, check how enrollment happens, whether consent is separate and explicit, what the user is told about who receives the data, and whether withdrawing consent stops the collection and the sharing.
+
+**Evidence.** Enrollment screens and texts, the data recipients disclosed, the data observed in the back end account or in the access request, and the effect of withdrawing consent.
+
+**Example.** A finding recorded as "the driving score program is enabled during the setup of the vehicle by a single button that also accepts the terms of the connected services, the recipients are described only as partners, and the data access request shows trips shared with an insurer after consent was withdrawn".
+
+**Expected result.** Programs that use driving behavior or location data require separate and explicit consent that names the recipients and purposes, the user can see what was shared and with whom, and withdrawing consent stops collection and sharing immediately.
+
+### OMSP-INFO-06.9 Retention and deletion of location and driving data
+
+**Level.** L2
+
+Compare the retention periods stated in the privacy notice with the data actually kept in the vehicle, in the mobile application and in the back end, such as trip history, location traces, camera recordings and voice recordings. Request the deletion of the data of a test account and check whether it is deleted in every location, including the copies held by service providers when the client can confirm it.
+
+**Evidence.** Retention periods stated and observed per data category, and the result of the deletion request in each location.
+
+**Example.** A table with one row per data category and columns for retention stated, oldest record found and status after the deletion request. Trip history with records 30 months old, when the notice states 12 months, is a Fail, as is a location trace that remains in the application after deletion was confirmed.
+
+**Expected result.** Data is kept only for the periods stated in the privacy notice and tied to its purpose, deletion requests are fulfilled in the vehicle, the application and the back end, and the user receives a confirmation.
+
 ## Remediation
 
 * Minimize the personal data stored and bind it to user profiles.
@@ -134,6 +189,8 @@ For driver monitoring cameras, cabin cameras and voice assistants, check whether
 * Respect privacy settings in the data sent to the back end and document every data flow.
 * Authenticate access and data sharing requests strongly and limit them to the entitled user.
 * Process driver monitoring images in the vehicle without keeping them, and inform occupants of active cameras and microphones.
+* Ask for separate and explicit consent before using driving behavior or location data for scores, insurance or sharing with third parties, and stop sharing when consent is withdrawn.
+* Apply a retention schedule tied to the purpose of each data category and delete data on request in every location.
 
 ## Tools
 
@@ -151,3 +208,7 @@ For driver monitoring cameras, cabin cameras and voice assistants, check whether
 * "Regulation (EU) 2016/679 (General Data Protection Regulation)". European Union.
 * "Directive 2002/58/EC on privacy and electronic communications (ePrivacy Directive)". European Union.
 * "Regulation (EU) 2019/2144 on type-approval requirements for motor vehicles as regards their general safety". European Union.
+* ["Privacy Nightmare on Wheels. Every Car Brand Reviewed By Mozilla, Including Ford, Volkswagen and Toyota, Flunks Privacy Test". Mozilla Foundation. 2023](https://www.mozillafoundation.org/en/blog/privacy-nightmare-on-wheels-every-car-brand-reviewed-by-mozilla-including-ford-volkswagen-and-toyota-flunks-privacy-test/)
+* ["General Motors and OnStar, LLC. Analysis of Proposed Consent Order To Aid Public Comment". Federal Trade Commission. Federal Register. 2025](https://www.govinfo.gov/content/pkg/FR-2025-01-30/html/2025-01940.htm)
+* ["Tesla Model 3 keeps data like crash videos, location, phone contacts". CNBC. 2019](https://www.cnbc.com/2019/03/29/tesla-model-3-keeps-data-like-crash-videos-location-phone-contacts.html)
+* ["Tesla makes camera settings more privacy-friendly following DPA investigation". Autoriteit Persoonsgegevens. 2023](https://www.autoriteitpersoonsgegevens.nl/en/current/tesla-makes-camera-settings-more-privacy-friendly-following-dpa-investigation)

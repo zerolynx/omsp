@@ -13,7 +13,7 @@ The figure shows the main elements of a development environment and where each c
 ```mermaid
 flowchart LR
     DEV["Developers and suppliers<br/>TESTENV-01.4"] --> REPO["Source repositories<br/>TESTENV-02"]
-    REPO --> CI["CI and CD pipeline<br/>TESTENV-02.5, TESTENV-03.2"]
+    REPO --> CI["CI and CD pipeline<br/>TESTENV-02.5, TESTENV-03.2, 03.7"]
     DEPS["Open source and<br/>supplier components<br/>TESTENV-03.4"] --> CI
     CI --> ART["Artifacts with SBOM<br/>and provenance<br/>TESTENV-03.1"]
     ART --> SIGN["Signing service with HSM<br/>TESTENV-03.3"]

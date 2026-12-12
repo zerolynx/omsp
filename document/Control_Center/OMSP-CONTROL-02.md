@@ -49,6 +49,14 @@ The strength of the separation is the key part of the test. The infotainment wor
 * Extraction of keys or certificates shared by the workloads, or of a key that identifies the vehicle to the back end.
 * Denial of service of safety relevant workloads by exhausting shared resources (processor time, memory bandwidth, graphics, storage).
 * Persistent compromise of the whole computer through the boot chain or the update mechanism.
+* Abuse of privileged system services, such as connection managers or modem services, to leave a sandbox or reach internal networks.
+* Access to vehicle functions by third party apps that hold more permissions than they need.
+
+## Case Studies
+
+* **Hardware root of trust bypassed by fault injection (2023).** At Black Hat USA 2023, researchers used voltage fault injection against the AMD secure processor of the infotainment computer of Tesla vehicles to run unsigned code, a weakness that the presenters described as not fixable by software. With the same access they extracted secrets sealed in the firmware TPM, including the credentials the car uses towards the back end and the keys that encrypt the user data partition. Test cases [OMSP-CONTROL-02.3](#omsp-control-023-privilege-escalation) and [OMSP-CONTROL-02.6](#omsp-control-026-hardware-root-of-trust-and-key-binding) check how keys are bound to the hardware and what a compromise of one vehicle exposes.
+* **Sandbox escapes through system services (2024).** Advisories published in 2025 for flaws reported in 2024 by Synacktiv describe how, on a Tesla Model S, the oFono telephony process allowed a sandboxed attacker to modify network interfaces and bypass the iptables network sandbox, and how a connection manager of the modem could be made to expose services intended only for the internal network. Both were fixed in firmware 2024.8. Test cases [OMSP-CONTROL-02.1](#omsp-control-021-exposed-services), [OMSP-CONTROL-02.2](#omsp-control-022-workload-separation) and [OMSP-CONTROL-02.5](#omsp-control-025-communication-between-workloads) check which services each workload can reach and change.
+* **Memory allocation flaw in an automotive real time operating system (2021).** CISA warned that an integer overflow in the calloc function of the C runtime library of several QNX products, including QNX OS for Automotive Safety 1.0, could allow a remote attacker to cause a denial of service or execute code, and urged manufacturers that embed the affected versions to obtain the patch. The case shows that the platform software of a central computer needs the same vulnerability management as the applications. Test case [OMSP-CONTROL-01.5](./OMSP-CONTROL-01.md#omsp-control-015-known-vulnerabilities-in-software-components) applies to every workload, the hypervisor and the real time operating systems.
 
 ## Test Objectives
 
@@ -56,6 +64,7 @@ The strength of the separation is the key part of the test. The infotainment wor
 * Identify the network services exposed by each workload, including internal virtual networks.
 * Determine whether compromising a low criticality workload affects a safety relevant one.
 * Determine whether keys are protected and whether shared resources are partitioned.
+* Determine whether keys are bound to the hardware of each vehicle, and whether third party apps can only reach the vehicle functions they need.
 
 ## Before You Start
 
@@ -74,6 +83,15 @@ As in [OMSP-CONTROL-01](./OMSP-CONTROL-01.md), enumerate open ports and services
 
 **Evidence.** List of services per workload and interface, with port, version and authentication.
 
+**Example.** An extract of the service list for the internal virtual network. The second row is a finding, because a diagnostic service of the driver assistance workload answers requests from the infotainment workload without authentication.
+
+```text
+Workload            Interface         Port         Service          Reachable from   Authentication
+Cluster VM          vnet0             4500 udp     Display stream   Hypervisor only  Not applicable
+Driver assistance   vnet1             13400 tcp    DoIP             Infotainment VM  None
+Infotainment VM     wlan0 hotspot     8080 tcp     Media server     Passengers       Session token
+```
+
 **Expected result.** Only the services required for operation are exposed, they require authentication, and services of critical workloads are not reachable from the infotainment workload.
 
 ### OMSP-CONTROL-02.2 Workload separation
@@ -83,6 +101,8 @@ As in [OMSP-CONTROL-01](./OMSP-CONTROL-01.md), enumerate open ports and services
 Review with the manufacturer how workloads are separated (hypervisor, separation kernel, dedicated cores, containers) and check, from a compromised low criticality workload, whether memory, devices, network interfaces or the hypervisor interfaces of another workload can be reached.
 
 **Evidence.** Description of the separation mechanism, the virtual devices shared by each workload, and the results of the access attempts.
+
+**Example.** A table with the columns virtual device, back end, workloads that share it, IOMMU domain and result of the access attempts. A graphics device whose back end runs in the cluster virtual machine and accepts commands from the infotainment workload without validation is a finding, because a fault in that back end affects the cluster warnings.
 
 **Expected result.** The separation mechanism prevents access to other workloads, shared devices are mediated and filtered, and direct memory access is restricted by the IOMMU.
 
@@ -104,6 +124,15 @@ From the low criticality workload, load the processor, memory, graphics processo
 
 **Evidence.** Load generated, the timing of the safety relevant functions during the test, and any degradation or fault recorded.
 
+**Example.** A sanitized summary of a bench test. The result is Fail, because under memory load the warning of the cluster arrives after its 200 millisecond budget and no fault is recorded.
+
+```text
+Load in infotainment VM    Cluster warning latency, budget 200 ms    Driver assistance cycle, budget 50 ms
+None                       35 ms                                     48 ms
+Processor 100 percent      40 ms                                     49 ms
+Memory bandwidth           310 ms, no fault recorded                 63 ms, deadline missed
+```
+
 **Expected result.** Resources are partitioned so that a low criticality workload cannot delay safety relevant functions, and any degradation leads to a defined safe state.
 
 ### OMSP-CONTROL-02.5 Communication between workloads
@@ -114,7 +143,33 @@ Identify the channels that connect the infotainment workload with critical workl
 
 **Evidence.** List of channels and allowed requests, and the response to requests outside the allow list or with invalid values.
 
+**Example.** The vehicle API accepts a request from the infotainment workload to change the maximum regenerative braking level to a value outside the range shown in the user interface, and the critical workload applies it. The result is Fail, because the receiver does not validate the value.
+
 **Expected result.** Only documented requests are accepted, they are validated by the critical workload, and requests outside the allow list are rejected and logged.
+
+### OMSP-CONTROL-02.6 Hardware root of trust and key binding
+
+**Level.** L3
+
+Review with the manufacturer the hardware root of trust of each processor (secure processor, trusted execution environment, hardware security module), its known vulnerabilities and any evaluation of its resistance to fault injection. Check whether the keys and credentials of the vehicle are unique per vehicle, sealed to the hardware and to the measured boot state, and whether a compromise of the root of trust of one vehicle exposes keys shared with others. Check also whether configuration that unlocks functions or paid features is signed and verified by a unit other than the one that stores it.
+
+**Evidence.** Description of the root of trust and the keys it protects, with their scope (per vehicle, per model, per fleet), the sealing policy, and the verification of configuration items.
+
+**Example.** A table with the columns key or credential, stored in, sealed to, scope and impact if extracted. A disk encryption key sealed to the firmware TPM of the processor but not to the measured boot state, or a feature configuration item that is accepted without a signature, is recorded as a finding.
+
+**Expected result.** Keys are unique per vehicle, sealed to the hardware and to the measured boot state, and their extraction from one vehicle does not affect others, the back end can revoke the credentials of a vehicle, and configuration items that unlock functions are signed and verified.
+
+### OMSP-CONTROL-02.7 Third party app access to vehicle functions
+
+**Level.** L2
+
+On workloads that run third party apps, such as Android Automotive OS, list the apps installed and the permissions they hold to read or change vehicle properties, and check whether privileged permissions are limited to system apps, whether sideloading is disabled in production, and whether the vehicle hardware abstraction layer filters and rate limits the requests that apps can pass to the vehicle.
+
+**Evidence.** List of apps with their vehicle permissions and origin, the installation sources allowed, and the reaction of the vehicle hardware abstraction layer to requests outside the allow list and to request floods.
+
+**Example.** A navigation app from the store that holds a permission to control the climate and the windows, which it does not need, and a vehicle hardware abstraction layer that forwards a flood of requests from it to the body bus without any limit, fail.
+
+**Expected result.** Each app holds only the vehicle permissions it needs, privileged permissions are reserved for system apps signed by the manufacturer, sideloading is disabled, and the vehicle hardware abstraction layer only forwards allowed requests at a limited rate.
 
 ## Remediation
 
@@ -123,6 +178,9 @@ Identify the channels that connect the infotainment workload with critical workl
 * Define an allow list of requests from the infotainment workload to critical workloads, and validate every request in the receiving workload.
 * Harden every workload, enable verified boot and mandatory access control, and store keys in a hardware security module or trusted execution environment, unique per vehicle.
 * Reserve processor time, memory bandwidth and network capacity for safety relevant workloads.
+* Seal keys to the hardware and to the measured boot state, keep them unique per vehicle so that they can be revoked one by one, and sign configuration items that unlock functions.
+* Run system services such as telephony and connection managers with the least privileges, so that they cannot change the network sandbox.
+* Track and patch the vulnerabilities of the hypervisor, the real time operating systems and the modem firmware, and limit the vehicle permissions of third party apps.
 
 ## Tools
 
@@ -141,4 +199,8 @@ Identify the channels that connect the infotainment workload with critical workl
 * ["Security Recommendations for Server-based Hypervisor Platforms". NIST SP 800-125A Rev. 1. NIST. 2018](https://csrc.nist.gov/pubs/sp/800/125/a/r1/final)
 * ["Android Automotive". Android Open Source Project](https://source.android.com/docs/automotive)
 * ["AUTOSAR Adaptive Platform". AUTOSAR](https://www.autosar.org/standards/adaptive-platform)
+* ["Vehicle system isolation". Android Open Source Project](https://source.android.com/docs/automotive/security/vehicle_system_isolation)
+* ["Tesla Model S oFono Unnecessary Privileges Sandbox Escape Vulnerability. ZDI-25-263, CVE-2024-6030". Zero Day Initiative. 2025](https://www.zerodayinitiative.com/advisories/ZDI-25-263/)
+* ["Tesla Model S Iris Modem QCMAP_ConnectionManager Improper Input Validation Sandbox Escape Vulnerability. ZDI-25-262, CVE-2024-13943". Zero Day Initiative. 2025](https://www.zerodayinitiative.com/advisories/ZDI-25-262/)
+* ["BadAlloc Vulnerability Affecting BlackBerry QNX RTOS. Alert AA21-229A". CISA. 2021](https://www.cisa.gov/news-events/cybersecurity-advisories/aa21-229a)
 * "ISO 26262-6:2018 Road vehicles. Functional safety. Part 6, Product development at the software level". ISO.

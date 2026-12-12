@@ -47,6 +47,13 @@ sequenceDiagram
 * The charging interface is used as a bridge to reach the powertrain or other safety relevant networks.
 * A nearby attacker eavesdrops on the power line signal to collect vehicle identifiers and session data, or interrupts charging sessions wirelessly.
 
+## Case Studies
+
+* **Weak protection of the power line link (2024).** Southwest Research Institute reported that, in the DC fast charging equipment it tested in its laboratory, the power line communication layer between the vehicle and the charging point was poorly protected, that an adversary in the middle device could identify the network membership key from the addresses of both sides, in line with a known weakness of key generation on older chips, and that the memory of the power line modems could then be read and reprogrammed. Test cases [OMSP-CHARGE-01.5](#omsp-charge-015-power-line-link-and-session-robustness) and [OMSP-CHARGE-01.7](#omsp-charge-017-power-line-modem-and-network-key) target this weakness.
+* **Spoofed SLAC measurements (2025).** CISA published advisory ICSA-25-303-01 (CVE-2025-12357) for a weakness in the requirements of ISO 15118-2 reported by Southwest Research Institute, where spoofed signal attenuation measurements during SLAC matching let an attacker place itself between a vehicle and a charging point, possibly from close proximity without touching the cable. ISO points to the TLS that ISO 15118-20 makes mandatory as the mitigation. Test cases [OMSP-CHARGE-01.1](#omsp-charge-011-protocol-negotiation) and [OMSP-CHARGE-01.5](#omsp-charge-015-power-line-link-and-session-robustness) check whether the vehicle relies on TLS and pairs only with the charging point it is connected to.
+* **Wireless adversary in the middle on CCS (2026).** Szakály and colleagues built a real time software defined radio implementation of HomePlug Green PHY and, in real charging sessions, took control of TLS usage and protocol negotiation, made a vehicle display a charging power far above the real one, and overcharged a vehicle at twice the requested current for 17 seconds before it triggered an emergency shutdown. Test cases [OMSP-CHARGE-01.1](#omsp-charge-011-protocol-negotiation), [OMSP-CHARGE-01.3](#omsp-charge-013-input-validation) and [OMSP-CHARGE-01.9](#omsp-charge-019-plausibility-of-power-delivery) would detect the downgrade and the missing plausibility checks.
+* **Forced discharge through protocol state (2026).** The HotWire study, presented at USENIX WOOT 2026, showed that protocol compliant voltage claims injected during DIN SPEC 70121 sessions could drive the battery management system of production vehicles into a forced discharge, because the vehicles trusted the protocol state more than their own physical measurements. Test cases [OMSP-CHARGE-01.3](#omsp-charge-013-input-validation), [OMSP-CHARGE-01.6](#omsp-charge-016-bidirectional-power-transfer) and [OMSP-CHARGE-01.9](#omsp-charge-019-plausibility-of-power-delivery) target this behavior.
+
 ## Test Objectives
 
 * Identify the charging protocols the vehicle supports and whether it falls back to less secure ones.
@@ -54,6 +61,7 @@ sequenceDiagram
 * Determine whether the vehicle validates every value it receives from the charging point and keeps its own limits.
 * Determine whether the charging interface can be used to reach other vehicle networks.
 * Determine whether bidirectional power transfer respects the limits of the vehicle and of the user.
+* Determine whether the vehicle checks the plausibility of the analog signals and of the power values it receives against its own measurements.
 
 ## Before You Start
 
@@ -72,6 +80,8 @@ With a charging point emulator, record the application protocols and versions th
 
 **Evidence.** Capture of the negotiation for each scenario, with the protocol selected and whether TLS was used.
 
+**Example.** A table with one row per scenario (ISO 15118-20 with TLS, ISO 15118-2 without TLS, DIN SPEC 70121 only) and columns for the protocol selected, whether TLS was used, the authorization method offered and whether contract data was sent. A vehicle that offers Plug and Charge when the emulator does not offer TLS is a Fail.
+
 **Expected result.** When ISO 15118-20 is supported, TLS 1.3 is used. The vehicle never uses Plug and Charge or sends contract data over a connection without TLS, and a fallback to DIN SPEC 70121 is limited to basic charging and recorded in the vehicle logs.
 
 ### OMSP-CHARGE-01.2 Certificate handling
@@ -82,6 +92,8 @@ Check how the vehicle validates the charging point certificate (trust anchors, c
 
 **Evidence.** Reaction of the vehicle to each test certificate, and a description of the key storage and of the contract certificate lifecycle.
 
+**Example.** If the vehicle completes the TLS handshake with a charging point certificate that expired the day before, or with a chain that does not end in a V2G root it trusts, the result is Fail even if the session is later stopped by another check.
+
 **Expected result.** The vehicle validates the full chain against the V2G roots it trusts, rejects invalid certificates and stops the session, can update its trust anchors through a secure process, and stores private keys in a secure element or an equivalent protected storage from which they cannot be exported.
 
 ### OMSP-CHARGE-01.3 Input validation
@@ -91,6 +103,17 @@ Check how the vehicle validates the charging point certificate (trust anchors, c
 From the emulator, send out of range, malformed or inconsistent parameters, such as current and voltage limits, power schedules, tariff tables and timestamps, EXI documents that do not match the schema, and messages in an unexpected order. Observe how the communication controller and the battery management system react.
 
 **Evidence.** List of malformed inputs sent, the reaction of the vehicle to each one, any crash or restart, and the related log entries.
+
+**Example.** An excerpt of the emulator log, decoded and with placeholder values, shows the kind of response that must end the session with an error and a log entry in the vehicle, never with a restart of the communication controller or with a current above the rating of the inlet.
+
+```text
+ChargeParameterDiscoveryRes
+  ResponseCode               OK
+  EVSEMaximumCurrentLimit    9999 A
+  EVSEMaximumVoltageLimit    2000 V
+  EVSEMinimumCurrentLimit    -50 A
+Vehicle reaction             session stopped, error logged, no restart
+```
 
 **Expected result.** The vehicle rejects invalid values, stops the session safely and logs the event. The communication controller does not crash or restart, and the battery management system never exceeds its own limits whatever the charging point requests.
 
@@ -112,6 +135,8 @@ In a shielded laboratory, check which information can be read from the power lin
 
 **Evidence.** Captures of the power line traffic, the data observed outside TLS, and the behavior of the vehicle after each interruption.
 
+**Example.** A capture that shows the EVCC identifier and the MAC address in clear text is expected with DIN SPEC 70121 and is not a Fail on its own, but a contract identifier seen outside TLS, or a vehicle that completes SLAC matching with a second charging point on the bench instead of the one connected to its inlet, is a Fail.
+
 **Expected result.** No contract or personal data is sent outside TLS, the vehicle pairs only with the charging point connected to its inlet, and an interrupted session ends safely, with the user informed, and can be restarted without resetting the vehicle.
 
 ### OMSP-CHARGE-01.6 Bidirectional power transfer
@@ -122,7 +147,43 @@ If the vehicle supports bidirectional charging (vehicle to home or vehicle to gr
 
 **Evidence.** Discharge requests sent, the limits applied by the vehicle and the final state of charge in each scenario.
 
+**Example.** With a minimum state of charge of 40 percent set by the user, a discharge schedule from the emulator that would leave the battery at 25 percent at the departure time must be rejected or stopped at 40 percent. A vehicle that follows the schedule below the user limit is a Fail.
+
 **Expected result.** Discharge is only possible in an authenticated session that the user has enabled, and the vehicle never discharges below the limits set by the battery management system or by the user.
+
+### OMSP-CHARGE-01.7 Power line modem and network key
+
+**Level.** L3
+
+In a shielded laboratory, check how the network membership key that pairs the vehicle and the charging point over HomePlug Green PHY is generated, whether it changes in every session, and whether the power line modem of the vehicle accepts, from the charging cable, vendor specific management messages that read or change its configuration, its keys or its firmware. Record the firmware version of the modem.
+
+**Evidence.** A hash of the network membership key observed in consecutive sessions, the management requests sent from the cable side with the response of the modem, and the modem firmware version compared with the latest one available from the chip supplier.
+
+**Example.** A table with one row per session and columns for the date, the EVCC MAC address, a hash of the network membership key and whether the key differs from the previous session. A key that repeats across sessions, or a modem that answers a configuration read sent from the charging point side, is a Fail.
+
+**Expected result.** A new random network membership key is used for every session, the modem refuses configuration, key and firmware operations received over the charging cable, and its firmware is maintained and updated together with the rest of the vehicle software.
+
+### OMSP-CHARGE-01.8 Control pilot and proximity signals
+
+**Level.** L2
+
+With a charging point emulator or a signal generator on a bench, apply control pilot duty cycles, voltage levels and state sequences outside the tolerances of IEC 61851-1, change the proximity pilot resistance during a session, and observe the reaction of the vehicle.
+
+**Evidence.** Signal values applied, the current drawn by the vehicle, the state of the contactors and of the cable lock, and the messages shown to the user and recorded in the logs.
+
+**Expected result.** The vehicle never draws more current than the lower of the value advertised and the rating of the cable, opens its contactors safely when the signals are implausible, records the event, and can charge normally again once the signals return to valid values.
+
+### OMSP-CHARGE-01.9 Plausibility of power delivery
+
+**Level.** L2
+
+With a laboratory power stage and an emulator, report present voltage and current values that differ from what is actually delivered, deliver more current than the vehicle requested, and announce voltages that do not match the state of the battery. Check whether the vehicle compares the values received with its own measurements and how quickly it reacts.
+
+**Evidence.** Values reported by the emulator, values measured by the laboratory instruments, the reaction of the vehicle with timestamps, and the values shown to the driver.
+
+**Example.** A session in which the delivered current is twice the requested one and the vehicle only stops after several seconds, or a dashboard that shows the power reported by the charging point instead of the power measured by the vehicle, is a Fail.
+
+**Expected result.** The vehicle cross checks the values received with its own sensors, stops the session within a defined time when the delivered current exceeds the request or the values are implausible, and never starts a discharge that the user has not enabled.
 
 ## Remediation
 
@@ -132,6 +193,8 @@ If the vehicle supports bidirectional charging (vehicle to home or vehicle to gr
 * Validate every value received from the charging point against the limits of the vehicle, and fuzz the EXI decoder and the protocol state machine during development.
 * Separate the charging communication controller from safety relevant networks with a filtering gateway.
 * Require the consent of the user and enforce a minimum state of charge for bidirectional charging.
+* Generate a new network membership key for every session, disable modem management from the charging cable and keep the power line modem firmware updated.
+* Validate control pilot and proximity signals against the tolerances of IEC 61851-1, and cross check the values reported by the charging point with the vehicle's own measurements.
 
 ## Tools
 
@@ -150,3 +213,8 @@ If the vehicle supports bidirectional charging (vehicle to home or vehicle to gr
 * ["Brokenwire. Wireless Disruption of CCS Electric Vehicle Charging". Sebastian Köhler, Richard Baker, Martin Strohmeier and Ivan Martinovic. NDSS. 2023](https://www.ndss-symposium.org/ndss-paper/brokenwire-wireless-disruption-of-ccs-electric-vehicle-charging/)
 * ["Current Affairs. A Security Measurement Study of CCS EV Charging Deployments". Marcell Szakály, Sebastian Köhler and Ivan Martinovic. USENIX Security. 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/szakaly)
 * ["Commission Delegated Regulation (EU) 2025/656 as regards standards for wireless recharging, electric road system, vehicle-to-grid communication and hydrogen supply". European Union. 2025](https://eur-lex.europa.eu/eli/reg_del/2025/656/oj)
+* ["SwRI evaluates cybersecurity risks associated with EV fast-charging equipment". Southwest Research Institute. 2024](https://www.swri.org/press-release/swri-evaluates-cybersecurity-risks-associated-ev-fast-charging-equipment)
+* ["ICSA-25-303-01. International Standards Organization ISO 15118-2 (Update A)". CISA. 2025](https://www.cisa.gov/news-events/ics-advisories/icsa-25-303-01)
+* ["DCeption. Real-world Wireless Man-in-the-Middle Attacks Against CCS EV Charging". Marcell Szakály, Martin Strohmeier, Ivan Martinovic and Sebastian Köhler. arXiv. 2026](https://arxiv.org/abs/2601.15515)
+* ["HotWire. Real-World Impersonation and Discharge Attacks on Electric Vehicle Charging Systems". Kuan Yu Chen, Md Hasan Shahriar, Wen Wei Li, Shi Cho Cha and Wenjing Lou. USENIX WOOT. 2026](https://www.usenix.org/conference/woot26/presentation/chen)
+* ["Physical-Layer Signal Injection Attacks on EV Charging Ports. Bypassing Authentication via Electrical-Level Exploits". Hetian Shi, Yi He, Shangru Song, Jianwei Zhuge and Jian Mao. arXiv. 2025](https://arxiv.org/abs/2506.16400)

@@ -49,12 +49,20 @@ Image from evbox.com.
 * Fraudulent QR code stickers that send users to a phishing payment page.
 * Tracking of users through fixed card or vehicle identifiers.
 
+## Case Studies
+
+* **Charging cards identified only by their UID (2022).** Van Aubel and Poll reviewed the protocols used for public charging in the Netherlands and found that customers were identified only by the UID of their RFID card, mostly MIFARE Classic cards, which is broadcast in clear text and can be read with an NFC phone and then configured on another card or spoofed. Test cases [OMSP-CHARGE-03.1](#omsp-charge-031-card-technology) and [OMSP-CHARGE-03.2](#omsp-charge-032-cloning-and-emulation) detect this weakness.
+* **Hardware backdoor in MIFARE Classic compatible chips (2024).** Teuwen reported that a widespread unlicensed MIFARE Classic compatible chip, designed to resist the known card only attacks, contained a hardware backdoor key that allowed all user defined keys to be recovered after a few minutes of access to the card, and found another backdoor key shared by older cards of several manufacturers. Test case [OMSP-CHARGE-03.1](#omsp-charge-031-card-technology) checks that the card technology does not depend on MIFARE Classic cryptography at all.
+* **Replay of Autocharge identifiers (2026).** The HotWire study showed that the EVCC identifier used by Autocharge could be replayed to start sessions billed to another vehicle on commercial charging networks without triggering fraud detection. Test cases [OMSP-CHARGE-03.4](#omsp-charge-034-vehicle-identifier-based-authorization) and [OMSP-CHARGE-03.6](#omsp-charge-036-identifier-enumeration-and-misuse-detection) target this weakness.
+* **Fraudulent QR codes on public chargers (2024).** ESET described quishing campaigns in several European countries where fake QR code stickers placed over the legitimate ones on public charging points sent drivers to fraudulent payment pages. Test case [OMSP-CHARGE-03.5](#omsp-charge-035-qr-codes-and-ad-hoc-payment-pages) checks the controls that limit this fraud.
+
 ## Test Objectives
 
 * Identify the identification methods supported and what the charging point reads from each one.
 * Determine whether a card, a vehicle identifier or a payment can be cloned, emulated or spoofed to charge at someone else's expense.
 * Determine how the charging point authorizes users when it is offline.
 * Determine whether ad hoc payment pages and QR codes are protected against fraud.
+* Determine whether misuse of identifiers is detected, whether blocked identifiers stop working quickly, and whether identifiers can be used to track users.
 
 ## Before You Start
 
@@ -73,6 +81,8 @@ Identify the card type, for example an ISO 14443 card used only through its UID,
 
 **Evidence.** Card type, the data read by the charging point and the identifier sent in the OCPP messages.
 
+**Example.** A table with one row per test card and columns for the card technology, whether the charging point authenticates the card cryptographically, the identifier sent to the back end and its type. A row such as "ISO 14443 UID only, no authentication, idToken equal to the UID" is a Fail.
+
 **Expected result.** The charging point performs cryptographic authentication of the card with diversified keys and does not rely only on a UID or on data that can be copied.
 
 ### OMSP-CHARGE-03.2 Cloning and emulation
@@ -83,6 +93,8 @@ With test cards provided by the client, check whether the identifier or the cont
 
 **Evidence.** Result of presenting the copied or emulated test card, and the response of the back end.
 
+**Example.** A copy of a test card that starts a session, followed by an original card that starts a second session at another charging point five minutes later without any alert in the back end, is a Fail on both counts.
+
 **Expected result.** A cloned or emulated card is rejected, and the back end detects the same identifier used at the same time at different charging points.
 
 ### OMSP-CHARGE-03.3 Offline authorization
@@ -92,6 +104,14 @@ With test cards provided by the client, check whether the identifier or the cont
 Disconnect the charging point from the back end in the laboratory and check whether it accepts unknown or blocked cards, how the local authorization list and the authorization cache are managed, how long their entries stay valid, and whether sessions are reported and reconciled when the connection returns. In OCPP 1.6, review settings such as `LocalAuthorizeOffline` and `AllowOfflineTxForUnknownId`, and their equivalents in OCPP 2.0.1.
 
 **Evidence.** OCPP configuration related to offline authorization, results with known, unknown and blocked cards while offline, and the transactions reported after reconnection.
+
+**Example.** A configuration like the following, read from a charging point in the laboratory, is a Fail, because any card presented while the back end is unreachable can start a session.
+
+```text
+LocalAuthorizeOffline         true
+AllowOfflineTxForUnknownId    true
+AuthorizationCacheEnabled     true
+```
 
 **Expected result.** Offline authorization is limited to cards in the local list or cache, blocked cards are rejected, and every offline session is reported once the connection is restored.
 
@@ -113,7 +133,41 @@ Review the QR codes and links offered on the charging point for ad hoc payment. 
 
 **Evidence.** The URLs encoded in the QR codes, the payment page and its certificate, and the inspection procedure of the operator.
 
+**Example.** A printed QR code that leads to a shortened link, which redirects to a payment page on a domain unrelated to the operator and does not show the identifier of the charging point, is a Fail.
+
 **Expected result.** QR codes lead to a domain of the operator over HTTPS, the page shows the identifier of the charging point and the price before payment, dynamic codes on the display are preferred to printed ones, and the operator checks public charging points for fraudulent stickers.
+
+### OMSP-CHARGE-03.6 Identifier enumeration and misuse detection
+
+**Level.** L2
+
+In the test environment, review how card and contract identifiers are generated and whether valid ones can be predicted from printed numbers or from other cards of the same batch. With the client's consent, present a series of unknown identifiers and reuse a test identifier at several charging points, and check whether the back end limits failed authorizations and raises alerts for impossible use.
+
+**Evidence.** The format and generation rules of the identifiers, the number of failed authorizations accepted before a reaction, and the alerts raised by the back end and the card issuer.
+
+**Example.** A table with one row per scenario (sequential identifiers presented, the same identifier at two distant charging points within ten minutes, the same vehicle identifier from two vehicles) and columns for the expected reaction, the observed reaction and the time until an alert.
+
+**Expected result.** Identifiers are random and cannot be derived from printed numbers, repeated failed authorizations are limited and logged, and the simultaneous or impossible use of one identifier is detected and blocked.
+
+### OMSP-CHARGE-03.7 Blocking and revocation
+
+**Level.** L1
+
+Block a test card and a test vehicle identifier at the card issuer, as a customer would after a loss, and measure how long each charging point in scope keeps accepting them, online, from the authorization cache and from the local list, and through roaming partners.
+
+**Evidence.** Time of the block, the time and result of each later attempt, and the configuration of cache and local list updates.
+
+**Expected result.** A blocked identifier is rejected by online authorization at once and by offline mechanisms within a short documented time, the authorization cache does not keep blocked entries, and roaming partners receive the block.
+
+### OMSP-CHARGE-03.8 Exposure of identifiers
+
+**Level.** L1
+
+Check where card, contract and vehicle identifiers are shown or shared, for example on the display of the charging point, on receipts, in the public app, in charge detail records sent to roaming partners or in support tools, and whether the full identifier is visible to people who do not need it.
+
+**Evidence.** Screenshots and records with the identifiers found, masked as in the assessment report, and the list of parties that receive them.
+
+**Expected result.** Identifiers are masked wherever the full value is not needed, are shared only with the parties that need them for billing, and are not published in a way that allows users to be tracked or their cards to be copied.
 
 ## Remediation
 
@@ -122,6 +176,8 @@ Review the QR codes and links offered on the charging point for ad hoc payment. 
 * Prefer Plug and Charge or authorization from an app, and do not rely on Autocharge identifiers alone.
 * Limit offline authorization to known cards and reconcile every offline session.
 * Show dynamic QR codes with the identifier of the charging point and the price, and inspect public charging points for fraudulent stickers.
+* Generate identifiers randomly, limit failed authorizations and alert on the simultaneous use of one identifier.
+* Propagate blocks quickly to local lists, caches and roaming partners, and mask identifiers wherever they are shown.
 
 ## Tools
 
@@ -136,3 +192,6 @@ Review the QR codes and links offered on the charging point for ad hoc payment. 
 * ["Regulation (EU) 2023/1804 on the deployment of alternative fuels infrastructure (AFIR)". European Union. 2023](https://eur-lex.europa.eu/eli/reg/2023/1804/oj)
 * ["Open Charge Point Protocol". Open Charge Alliance](https://openchargealliance.org/protocols/open-charge-point-protocol/)
 * ["Open Charge Point Interface (OCPI)". EVRoaming Foundation](https://evroaming.org/ocpi/)
+* ["Security of EV-Charging Protocols". Pol Van Aubel and Erik Poll. arXiv. 2022](https://arxiv.org/abs/2202.04631)
+* ["HotWire. Real-World Impersonation and Discharge Attacks on Electric Vehicle Charging Systems". Kuan Yu Chen, Md Hasan Shahriar, Wen Wei Li, Shi Cho Cha and Wenjing Lou. USENIX WOOT. 2026](https://www.usenix.org/conference/woot26/presentation/chen)
+* ["Quishing attacks are targeting electric car owners. Here's how to slam on the brakes". Phil Muncaster. ESET. 2024](https://www.eset.com/blog/en/home-topics/cybersecurity-protection/quishing-attacks-targeting-electric-car-owners-slam-on-brakes/)

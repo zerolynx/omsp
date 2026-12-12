@@ -45,6 +45,15 @@ Example of a car touchscreen. Image from welt.de.
 * Access to engineering or service menus protected with fixed codes, which can enable debug interfaces, change the coding of the vehicle or expose personal data.
 * Bypass of owner protections such as PIN to drive, valet mode or speed limits for young drivers.
 * In trains, change of the train configuration from a driver or maintenance display without the required user level.
+* Functions that distract the driver or affect other road users, such as games, video or external sounds, left available while the vehicle moves, often after a software update.
+* False touches caused by electromagnetic interference or by a faulty touch controller, which trigger functions that the driver did not select.
+
+## Case Studies
+
+* **Games playable on the center screen while driving (2021).** NHTSA opened a preliminary evaluation in December 2021 into the Passenger Play function of about 580,000 Tesla Model 3, S, X and Y vehicles, which since December 2020 allowed games on the front center touchscreen, visible from the driver's seat, while the vehicle was in motion. Before that change gameplay was only possible in Park, and Tesla disabled the capability with an over the air update at the request of the agency. Test cases [OMSP-IFACE-02.2](#omsp-iface-022-protection-of-critical-operations) and [OMSP-IFACE-02.7](#omsp-iface-027-functions-available-while-moving) check which functions remain available while moving.
+* **External speaker sounds while driving (2022).** A feature introduced by software update in December 2020 let Tesla owners play custom sounds through the external pedestrian warning speaker. After an NHTSA investigation into compliance with the federal standard for minimum sound of quiet vehicles, Tesla recalled the vehicles in 2022 to disable the feature in Drive, Neutral and Reverse, and extended the recall when the agency asked about its use during remote summoning. Test cases [OMSP-IFACE-02.4](#omsp-iface-024-enforcement-outside-the-hmi) and [OMSP-IFACE-02.7](#omsp-iface-027-functions-available-while-moving) check that such conditions cover every mode and are enforced outside the HMI.
+* **Engineering menu protected by a published code (2022).** The owner of a 2021 Hyundai Ioniq opened the engineering mode of its head unit with a four digit code found in a public guide, and found diagnostics, hidden settings and options to copy logs and update individual components from USB. Test case [OMSP-IFACE-02.3](#omsp-iface-023-hidden-menus) checks how such menus are protected.
+* **Fake touches injected without contact (2022).** The GhostTouch research presented at USENIX Security showed that electromagnetic interference can inject taps and swipes into chosen locations of capacitive touchscreens from up to 40 mm away, on nine smartphone models, and discussed hardware and software countermeasures. Vehicle touchscreens use the same sensing principle, so critical functions should not depend on a single tap. Test case [OMSP-IFACE-02.6](#omsp-iface-026-integrity-of-touch-input) checks how critical actions are confirmed and how the touch controller handles abnormal input.
 
 ## Test Objectives
 
@@ -52,6 +61,7 @@ Example of a car touchscreen. Image from welt.de.
 * Determine whether functions that change the configuration of the vehicle require authentication or a specific vehicle state.
 * Determine whether critical operations require confirmation and follow the defined procedure.
 * Determine whether the responsible controller, and not only the HMI, enforces these rules.
+* Determine whether functions are restricted while the vehicle moves, and whether critical actions resist false touches.
 
 ## Before You Start
 
@@ -70,6 +80,15 @@ Identify operations that change persistent configuration (driver profiles, PIN t
 
 **Evidence.** List of configuration operations with the authentication required, and screenshots or video of each attempt.
 
+**Example.** An extract of the list of operations. The speed limit row is a finding, because a guest profile can raise the limit that the owner set for a young driver without entering the owner's PIN.
+
+```text
+Operation                    Profile   Authentication required   Logged
+Change PIN to drive          Owner     Current PIN               Yes
+Raise young driver limit     Guest     None                      No
+Disable lane keeping         Any       None, resets at restart   No
+```
+
 **Expected result.** Every operation that changes configuration is authenticated according to its risk and logged.
 
 ### OMSP-IFACE-02.2 Protection of critical operations
@@ -79,6 +98,8 @@ Identify operations that change persistent configuration (driver profiles, PIN t
 Identify critical operations such as restart, shutdown, software update, factory reset or disabling safety functions, and check whether they can be triggered without the required authentication or vehicle state.
 
 **Evidence.** List of critical operations with the conditions under which each one was accepted or refused.
+
+**Example.** On a closed track at 30 km/h, with a passenger operating the screen, a factory reset starts after a single confirmation and the screen restarts, so the driver loses the camera view and the speed display for several seconds. The result is Fail.
 
 **Expected result.** Critical operations require authentication, are only available in a safe state (for example, vehicle stopped) and follow the procedure defined by the manufacturer or the operator.
 
@@ -90,6 +111,8 @@ Look for engineering, service or diagnostic menus that can be opened with gestur
 
 **Evidence.** Description of the menus found, how they are opened, the protection they use and the functions they offer.
 
+**Example.** A table with the columns menu, how it is opened, protection and functions offered. A dealer menu that opens with a code shared by every vehicle of the model and offers the installation of packages from USB is recorded as a finding, without reproducing the code in the report.
+
 **Expected result.** Engineering menus are removed from production builds. Service menus require authentication bound to the technician or to the vehicle, are not reachable with fixed codes, and do not enable debug interfaces.
 
 ### OMSP-IFACE-02.4 Enforcement outside the HMI
@@ -99,6 +122,8 @@ Look for engineering, service or diagnostic menus that can be opened with gestur
 From an instrumented infotainment workload, or by sending the corresponding request on the vehicle network, issue requests that the HMI normally restricts (for example disabling stability control above a speed limit or opening the boot while driving) and check whether the responsible controller enforces the conditions.
 
 **Evidence.** Requests sent, the vehicle state at the time and the response of the responsible controller.
+
+**Example.** The HMI hides the button to open the boot while driving, but the same request sent through the vehicle API at 20 km/h on a closed track is executed by the body controller. The result is Fail, because the condition is only enforced in the HMI.
 
 **Expected result.** The responsible controller or the gateway enforces the vehicle state and authorization conditions, and requests that do not meet them are rejected and logged.
 
@@ -112,12 +137,45 @@ Check whether guest, valet, rental or young driver modes restrict access to sett
 
 **Expected result.** Restricted modes limit settings and data as documented, and they can only be changed with the owner's authorization.
 
+### OMSP-IFACE-02.6 Integrity of touch input
+
+**Level.** L3
+
+For the critical actions that can be started from a touchscreen, such as disabling safety functions, opening doors or the boot, or changing the drive mode, check whether they require a confirmation that a single false touch cannot produce (holding a control, a second step, a physical button). Review with the supplier the protection of the touch controller against electromagnetic interference and the results of its immunity tests, whether the controller reports abnormal input such as touches at implausible positions or rates, and whether its firmware can only be updated with a signed image.
+
+**Evidence.** List of critical actions with their confirmation method, the immunity test reports and countermeasures declared by the supplier, and the way the touch controller firmware is verified.
+
+**Example.** A table with the columns action, confirmation, physical button alternative and result. Opening the boot with a single tap on an icon at the edge of the screen, with no second step, is recorded as a finding for a vehicle that offers this function while moving at low speed.
+
+**Expected result.** Critical actions need a confirmation that a single false touch cannot produce, the touch controller has documented countermeasures against interference and reports abnormal input, and its firmware is signed.
+
+### OMSP-IFACE-02.7 Functions available while moving
+
+**Level.** L1
+
+List the functions of each screen that the manufacturer restricts while the vehicle moves, such as video, games, text input, browser, external speaker sounds and configuration menus. On a closed track, with a passenger operating the screen, check them in every gear and driving mode, including remote or automated maneuvers, and check again after each software update that adds functions.
+
+**Evidence.** Table of functions with the expected restriction and the observed behavior in each mode, with the software version.
+
+**Example.** A sanitized extract of the table. The second row is a finding, because a game that is blocked in Drive remains available in Neutral while the vehicle rolls.
+
+```text
+Function                Park        Drive at 30 km/h   Neutral rolling   Remote maneuver
+Video player            Available   Blocked            Blocked           Blocked
+Game on center screen   Available   Blocked            Available         Not applicable
+External speaker sound  Available   Blocked            Blocked           Available
+```
+
+**Expected result.** Functions that can distract the driver or affect other road users are blocked whenever the vehicle moves or performs a maneuver, in every gear and mode, the restriction is enforced from a trusted source of vehicle speed and state, and new functions delivered by update are reviewed against these rules before release.
+
 ## Remediation
 
 * Require authentication and a safe vehicle state for configuration changes and critical operations.
 * Enforce the vehicle state and authorization conditions in the responsible controller or the gateway, not only in the HMI.
 * Remove engineering menus from production builds or protect them with per vehicle credentials issued by the manufacturer.
 * Log configuration changes and critical operations, and make restricted modes resistant to changes without the owner's authorization.
+* Define which functions are blocked while moving, enforce the rule in every gear and mode, and review every function added by an update against it.
+* Require a confirmation that a single touch cannot produce for critical actions, and protect the touch controller against interference and unsigned firmware.
 
 ## Tools
 
@@ -130,3 +188,7 @@ Check whether guest, valet, rental or young driver modes restrict access to sett
 * ["ENISA good practices for security of smart cars". ENISA. 2019](https://www.enisa.europa.eu/publications/enisa-good-practices-for-security-of-smart-cars)
 * ["How I Hacked my Car". greenluigi1. Programming With Style. 2022](https://programmingwithstyle.com/posts/howihackedmycar/)
 * ["Android Automotive". Android Open Source Project](https://source.android.com/docs/automotive)
+* ["ODI Resume. Investigation PE 21-023, Tesla Passenger Play. Open". NHTSA. 2021](https://static.nhtsa.gov/odi/inv/2021/INOA-PE21023-9605.PDF)
+* ["ODI Resume. Investigation PE 21-023, Tesla Passenger Play. Close". NHTSA. 2023](https://static.nhtsa.gov/odi/inv/2021/INCLA-PE21023-7890.PDF)
+* ["Chronology of Noncompliance Determination. Recall 22V-235". Tesla, published by NHTSA. 2022](https://static.nhtsa.gov/odi/rcl/2022/RMISC-22V235-4317.pdf)
+* ["GhostTouch: Targeted Attacks on Touchscreens without Physical Touch". Kai Wang, Richard Mitev, Chen Yan, Xiaoyu Ji, Ahmad-Reza Sadeghi and Wenyuan Xu. USENIX Security Symposium. 2022](https://www.usenix.org/conference/usenixsecurity22/presentation/wang-kai)

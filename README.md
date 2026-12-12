@@ -1,5 +1,5 @@
 # OMSP 3. Open Mobility Security Project
-[![OMSP version](https://img.shields.io/badge/OMSP-3.0-1e71b8.svg?style=flat)](./CHANGELOG.md)
+[![OMSP version](https://img.shields.io/badge/OMSP-3.1-1e71b8.svg?style=flat)](./CHANGELOG.md)
 [![Creative Commons License](https://licensebuttons.net/l/by-sa/4.0/88x31.png)](https://creativecommons.org/licenses/by-sa/4.0/ "CC BY-SA 4.0")
 [![Contributions Welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat)](https://github.com/zerolynx/omsp/issues)
 
@@ -14,7 +14,7 @@ OMSP is not a high level generic guide, nor is it limited to the specific system
 
 OMSP is organized in control categories. Each category groups several controls, and each control contains test cases with their own identifier, assessment level, evidence to collect and expected result, so that assessments are repeatable and their results can be compared. OMSP is focused on cars, car sharing platforms, trains and charging infrastructure, connected or not, and we would like to extend it to other vehicles such as motorcycles, electric scooters or even aircraft.
 
-The current version is **OMSP 3.0**. You can [read the document here on GitHub](./document/), starting with the [testing methodology](./document/Methodology.md), or use the [checklist](./document/Checklist.md) during an assessment.
+The current version is **OMSP 3.1**. You can [read the document here on GitHub](./document/), starting with the [testing methodology](./document/Methodology.md), or use the [checklist](./document/Checklist.md) during an assessment.
 
 ![OMSP 3 attack surface map](./images/omsp-map.svg)
 
@@ -52,12 +52,16 @@ OMSP numbers its versions in the same way as other open testing guides. Minor ve
 
 | Version | Date | Highlights |
 |---|---|---|
+| OMSP 3.1 | December 2026 | Case studies from public incidents and research, examples in the test cases and new test cases from advanced research. |
 | OMSP 3.0 | December 2026 | Assessment levels, UN R155 threat mapping, evidence for every test case, diagrams and a full technical review. |
 | OMSP 2.0 | December 2026 | Testing methodology, checklist, twelve new controls and a common template. Published as v1.1. |
 | OMSP 1.0 | March 2020 | First public release, published as v1.001. |
 
 ## What is new in OMSP 3
 
+* **Case studies (3.1).** Every control describes real, public incidents and research, and links each one to the test cases that would have detected it.
+* **Examples (3.1).** Test cases include examples of results and evidence, and the methodology includes a complete example finding.
+* **New controls (3.1).** Vehicle security monitoring and incident response ([OMSP-CONTROL-04](./document/Control_Center/OMSP-CONTROL-04.md)) and in-vehicle AI and voice assistants ([OMSP-INFO-07](./document/Infotainment/OMSP-INFO-07.md)).
 * **Assessment levels.** Every test case belongs to level L1 (Essential), L2 (Standard) or L3 (Advanced), so that the depth of an assessment can be agreed and compared.
 * **UN R155 threat mapping.** Every control states which threat categories of Annex 5 of UN Regulation No. 155 it helps to verify, and which impact categories of ISO/SAE 21434 it usually affects.
 * **Evidence.** Every test case says what evidence the tester must collect, besides the expected result.

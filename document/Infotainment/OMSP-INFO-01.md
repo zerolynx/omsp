@@ -42,6 +42,12 @@ Example of escaping to a web browser (2) from a video application (1).
 * Denial of service of the head unit, including the loss of functions shown on the same screen.
 * Developer options or sideloading left enabled in production.
 
+## Case Studies
+
+* **Pwn2Own Automotive (2024 and 2025).** In the first two editions of the competition organized by the Zero Day Initiative, research teams compromised the infotainment of a Tesla, several aftermarket head units from Alpine, Pioneer, Sony and Kenwood, and Automotive Grade Linux, with 49 unique zero day vulnerabilities in each edition, many of them memory corruption and command injection flaws. Test cases [OMSP-INFO-01.8](#omsp-info-018-input-handling-of-media-accessories-and-imported-files) and [OMSP-INFO-01.9](#omsp-info-019-platform-and-third-party-component-patch-level) target the input parsers and the outdated components behind many of these results.
+* **Mercedes-Benz head unit through USB (2025).** Kaspersky ICS CERT studied the first generation MBUX head unit with physical access and found vulnerabilities in the service that imports user profile files, such as seat position and favorite stations, from a USB drive, together with an outdated Polkit vulnerable to a public local privilege escalation. Test cases [OMSP-INFO-01.8](#omsp-info-018-input-handling-of-media-accessories-and-imported-files), [OMSP-INFO-01.9](#omsp-info-019-platform-and-third-party-component-patch-level) and [OMSP-INFO-01.2](#omsp-info-012-sandbox) cover the import path, the patch level and the containment.
+* **AirPlay and CarPlay vulnerabilities (2025).** Oligo Security reported vulnerabilities in the AirPlay protocol and SDK, including CVE-2025-24132, a stack buffer overflow that also affects CarPlay head units. At DEF CON they showed that the iAP2 protocol used to start wireless CarPlay authenticates only the head unit, so any Bluetooth client that speaks iAP2 can ask for the Wi-Fi credentials of the car, and reported that, to their knowledge, no car manufacturer had yet applied the SDK fix published on April 29, 2025. Test cases [OMSP-INFO-01.6](#omsp-info-016-phone-projection) and [OMSP-INFO-01.9](#omsp-info-019-platform-and-third-party-component-patch-level) would detect the weak session setup and the unpatched SDK.
+
 ## Test Objectives
 
 * List the preinstalled applications and the sources from which new ones can be installed.
@@ -49,6 +55,7 @@ Example of escaping to a web browser (2) from a video application (1).
 * Determine whether an application can reach vehicle functions or data that it should not.
 * Determine whether a faulty application can make the system unusable.
 * Determine whether phone projection and system interfaces are protected against misuse.
+* Determine whether content from outside the vehicle is parsed safely and whether the platform and its components are up to date.
 
 ## Before You Start
 
@@ -66,6 +73,8 @@ Example of escaping to a web browser (2) from a video application (1).
 Check from which sources applications can be installed (official store, manufacturer updates, USB, sideloading, developer mode) and whether the system verifies their signature.
 
 **Evidence.** Sources available, the state of developer options and the result of trying to install an unsigned or unknown application.
+
+**Example.** A table with one row per installation path (official store, USB, developer mode, debug bridge over USB, manufacturer update) with columns for whether it is enabled in the production build and the result of installing an application signed with a test key. An application installed from a USB drive after enabling developer mode with a sequence of taps on the version number in the settings is a Fail.
 
 **Expected result.** Only signed applications from trusted sources can be installed, and developer options and debugging interfaces are disabled in production.
 
@@ -87,6 +96,15 @@ Review the permissions of each application, including vehicle permissions (for e
 
 **Evidence.** Permission matrix per application, with the car permissions and their protection level.
 
+**Example.** A permission matrix with one row per application and columns for each sensitive permission (location, microphone, contacts, vehicle properties that change the state of the vehicle) and the protection level of each one. A third party music application holding a car permission that can open the windows is a Fail.
+
+```text
+application              permission                         level       verdict
+com.example.music        android.car.permission.CAR_SPEED   normal      review
+com.example.music        CONTROL_CAR_WINDOWS                signature   FAIL, not a system app
+com.oem.climate          CONTROL_CAR_CLIMATE                signature   PASS
+```
+
 **Expected result.** Each application only has the permissions it needs, and vehicle properties that change the state of the vehicle are restricted to system applications signed by the manufacturer.
 
 ### OMSP-INFO-01.4 Escapes
@@ -96,6 +114,8 @@ Review the permissions of each application, including vehicle permissions (for e
 Look for ways to leave the application and reach other parts of the system, such as links that open a browser, file pickers, share menus, help pages, license texts or error dialogs.
 
 **Evidence.** Steps that lead outside the intended applications, with screenshots.
+
+**Example.** A finding written as a path with screenshots. From the help page of the media application, a link to the license texts opens an embedded browser, the browser accepts a file address and shows the contents of the system configuration directory.
 
 **Expected result.** The user cannot leave the intended applications or reach the system settings, file system or a shell.
 
@@ -117,6 +137,8 @@ Check how CarPlay and Android Auto sessions are established (user confirmation o
 
 **Evidence.** Description of the session setup, the vehicle data sent to the phone, the Wi-Fi security of the projection link and the behavior of the head unit with unexpected input.
 
+**Example.** A passing result. A test phone that was never paired with the vehicle cannot start wireless projection without a pairing confirmed on both screens, the Wi-Fi network of the projection link uses WPA3 with a passphrase unique to the vehicle, and the head unit gives its Wi-Fi credentials only to a phone that has completed pairing and authentication.
+
 **Expected result.** Projection requires explicit confirmation by the user, the Wi-Fi link uses WPA2 or WPA3 with credentials unique per vehicle, only the data needed for projection is shared, and the receiver is robust against malformed input.
 
 ### OMSP-INFO-01.7 Exposed system interfaces
@@ -129,6 +151,38 @@ Review the interfaces that system and manufacturer applications expose to other 
 
 **Expected result.** Interfaces that reach vehicle functions or personal data are protected by signature permissions or equivalent caller checks, and unprivileged applications cannot use them.
 
+### OMSP-INFO-01.8 Input handling of media, accessories and imported files
+
+**Level.** L2
+
+List every parser of the head unit that handles content from outside the vehicle, such as media files and playlists, cover art, documents, user profile and settings files imported from USB drives, the file systems of USB drives, USB accessory protocols, and the metadata received from phones over Bluetooth and projection protocols. For each one, check the privilege of the process that parses the content and test it with malformed inputs generated by an open source fuzzer, within the limits agreed with the client.
+
+**Evidence.** Inventory of parsers with the process, user and sandbox of each one, the inputs tested and any crash, restart or unexpected behavior observed.
+
+**Example.** A table with columns for input type, parser process, user, sandbox, test inputs and result. A profile import service running as root that restarts with a memory error when it reads a malformed profile file from a USB drive is a finding, both for the crash and for the privilege of the parser.
+
+**Expected result.** Content from outside the vehicle is parsed by isolated processes with the least privilege, malformed inputs are rejected without crashing the parser or the system, and imported files are validated, for example by signature or by a strict schema, before they are used.
+
+### OMSP-INFO-01.9 Platform and third party component patch level
+
+**Level.** L1
+
+Identify the versions of the operating system, the kernel, the security patch level of Android Automotive OS, and of third party components and SDKs such as the browser engine, media frameworks, Bluetooth stack, and the CarPlay and Android Auto receivers. Compare them with the public vulnerability databases and the security bulletins of their suppliers, and check how long the manufacturer takes to deliver their fixes to vehicles.
+
+**Evidence.** Inventory or software bill of materials of the head unit with versions, the known vulnerabilities that apply to each component, and the date of the last update received by the vehicle.
+
+**Example.** A sanitized inventory excerpt.
+
+```text
+component                 version in vehicle   latest fixed version   known issues
+Android security patch    2023-08-05           2026-03-01             many, including remotely reachable
+Linux kernel              4.14.x               4.14 branch EOL         end of life
+projection receiver SDK   2.3.1                2.3.4                  1 critical, remotely reachable
+polkit                    0.105                0.120                  local privilege escalation
+```
+
+**Expected result.** The manufacturer keeps an inventory of the components of the head unit, monitors their vulnerabilities, and delivers fixes for critical and remotely reachable vulnerabilities within a defined time, and no component is at end of life without support.
+
 ## Remediation
 
 * Allow only signed applications from trusted sources, and disable developer options and sideloading in production.
@@ -136,6 +190,8 @@ Review the interfaces that system and manufacturer applications expose to other 
 * Remove links and dialogs that lead outside the intended applications.
 * Protect every exported interface of system applications with permissions and caller checks.
 * Require user confirmation for phone projection and use unique credentials for wireless projection.
+* Parse media, imported files and accessory data in isolated processes with least privilege, and fuzz these parsers before release.
+* Keep a software bill of materials of the head unit, monitor the vulnerabilities of each component and deliver fixes within a defined time.
 
 ## Tools
 
@@ -154,3 +210,9 @@ Review the interfaces that system and manufacturer applications expose to other 
 * ["CarPlay". Apple Developer](https://developer.apple.com/carplay/)
 * ["OWASP Mobile Application Security". OWASP](https://mas.owasp.org/)
 * ["Pwn2Own Automotive 2025. Day Three and Final Results". Zero Day Initiative. 2025](https://www.zerodayinitiative.com/blog/2025/1/23/pwn2own-automotive-2025-day-three-and-final-results)
+* ["Pwn2Own Automotive 2024. Day Two Results". Zero Day Initiative. 2024](https://www.zerodayinitiative.com/blog/2024/1/24/pwn2own-automotive-2024-day-two-results)
+* ["Pwn2Own Automotive 2024. Day Three Results". Zero Day Initiative. 2024](https://www.zerodayinitiative.com/blog/2024/1/25/pwn2own-automotive-2024-day-three-results)
+* ["Pwn2Own Automotive 2025. Day Three and Final Results". Zero Day Initiative. 2025](https://www.zerodayinitiative.com/blog/2025/1/23/pwn2own-automotive-2025-day-three-and-final-results)
+* ["A closer look at the Mercedes-Benz infotainment system security". Kaspersky ICS CERT. Securelist. 2025](https://securelist.com/mercedes-benz-head-unit-security-research/115218/)
+* ["Airborne. Wormable Zero-Click Remote Code Execution (RCE) in AirPlay Protocol Puts Apple and IoT Devices at Risk". Oligo Security. 2025](https://www.oligo.security/blog/airborne)
+* ["Pwn My Ride. Exploring the CarPlay Attack Surface". Oligo Security. 2025](https://www.oligo.security/blog/pwn-my-ride-exploring-the-carplay-attack-surface)

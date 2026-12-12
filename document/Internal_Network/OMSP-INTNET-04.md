@@ -42,6 +42,13 @@ sequenceDiagram
 * Man in the middle or impersonation of a paired phone through weak pairing methods or downgrade attacks.
 * Theft of personal data stored on the head unit, such as contacts and messages of previous users of rental and car sharing vehicles.
 * Spoofing or jamming of wireless sensors, which leads to false information or the loss of a function.
+* Tracking of the vehicle or identification of its driver through the Bluetooth name and addresses it broadcasts.
+
+## Case Studies
+
+* **One click code execution in an automotive Bluetooth stack (2025).** The PerfektBlue research found memory corruption and logic flaws in OpenSynergy BlueSDK, a Bluetooth stack used in head units, and demonstrated code execution on units of Volkswagen, Mercedes-Benz and Skoda with at most one click from the user. The researchers reported the flaws in May 2024 and the stack vendor delivered patches to its customers in September 2024. Test cases [OMSP-INTNET-04.1](#omsp-intnet-041-discoverability-and-pairing), [OMSP-INTNET-04.3](#omsp-intnet-043-stack-version-and-robustness) and [OMSP-INTNET-04.6](#omsp-intnet-046-isolation-of-the-bluetooth-stack) check the pairing, the version of the stack and the limits of a compromise.
+* **Head unit paired without user interaction (2025).** Researchers presented at Black Hat Asia a chain against a 2020 Nissan Leaf in which pairing with the head unit could be completed without user interaction and a buffer overflow in the hands free profile gave code execution. From there they kept access over the cellular connection and sent commands to body and steering functions through the vehicle buses, and they had reported the issues to the manufacturer in August 2023. Test cases [OMSP-INTNET-04.1](#omsp-intnet-041-discoverability-and-pairing), [OMSP-INTNET-04.3](#omsp-intnet-043-stack-version-and-robustness) and [OMSP-INTNET-04.8](#omsp-intnet-048-unsolicited-pairing-and-connection-requests) would detect the weak pairing and the exposed parser.
+* **Tire pressure sensors over Bluetooth LE (2024).** At Pwn2Own Vancouver 2024, researchers showed that the vehicle security controller of a Tesla Model 3 could be compromised through a malformed certificate response from a tire pressure sensor, without authentication, and then send arbitrary messages to the CAN bus. The attack relied on the automatic learning of new sensors that supports wheel changes, and Tesla fixed it in firmware 2024.14. Test cases [OMSP-INTNET-04.3](#omsp-intnet-043-stack-version-and-robustness) and [OMSP-INTNET-04.4](#omsp-intnet-044-wireless-sensors) cover the parsing of sensor data and the way new sensors are accepted.
 
 ## Test Objectives
 
@@ -50,6 +57,7 @@ sequenceDiagram
 * Determine which profiles and services are exposed before and after pairing.
 * Determine whether the Bluetooth stack is up to date, robust and isolated from vehicle functions.
 * Determine whether wireless sensors authenticate their data and whether the loss of their signal is handled safely.
+* Determine whether the identifiers broadcast by the vehicle allow it or its driver to be tracked, and whether unsolicited pairing requests are rejected.
 
 ## Before You Start
 
@@ -67,6 +75,14 @@ sequenceDiagram
 Check when the vehicle is discoverable and connectable, for how long, which pairing method it uses (Secure Simple Pairing, LE Secure Connections, legacy PIN, LE Legacy Pairing), which association model it uses, and whether a new pairing requires confirmation on the screen.
 
 **Evidence.** Discoverability observed over time, the pairing features exchanged (captured with a sniffer or the host logs) and screenshots of the pairing dialog.
+
+**Example.** A sanitized summary of the pairing features taken from the host logs. The result is Fail, because the head unit declares no input and no output capabilities and does not request protection against a man in the middle, so the pairing falls back to Just Works without any confirmation on the screen.
+
+```text
+Pairing request    IO capability DisplayYesNo      AuthReq Bonding, MITM, Secure Connections
+Pairing response   IO capability NoInputNoOutput   AuthReq Bonding, Secure Connections
+Association model  Just Works, no confirmation shown on the head unit
+```
 
 **Expected result.** The vehicle is only discoverable while the user is pairing a device, uses Secure Connections only, and requires numeric comparison or explicit confirmation on the screen.
 
@@ -98,6 +114,8 @@ For sensors that use Bluetooth LE, check whether their data is encrypted and aut
 
 **Evidence.** Captures of the sensor traffic, the result of the impersonation test and the reaction of the controller to the loss of the signal.
 
+**Example.** A controller that adopts any new sensor that advertises within range during the automatic learning period, without a workshop procedure or a confirmation from the driver, is a finding even if the sensor data itself is encrypted, because an impersonated sensor becomes trusted input.
+
 **Expected result.** Sensor data is encrypted and authenticated, impersonated sensors are rejected, and the loss of the signal leads to a defined safe state and a warning.
 
 ### OMSP-INTNET-04.5 Personal data after unpairing
@@ -107,6 +125,8 @@ For sensors that use Bluetooth LE, check whether their data is encrypted and aut
 Pair a test phone, synchronize contacts, call history and messages, then unpair it and check whether the data remains on the head unit. Check also whether the factory reset or the profile deletion offered to the owner removes it, which matters for rental and car sharing vehicles.
 
 **Evidence.** Screenshots of the data available before and after unpairing and after the reset.
+
+**Example.** After the test phone is unpaired, its contacts and its recent messages are still listed in the phone book of the head unit, and they only disappear after a factory reset that the rental company does not perform between customers. The result is Fail.
 
 **Expected result.** Synchronized data is deleted when a device is unpaired or a profile is removed, and a reset removes every paired device and its data. See [OMSP-INFO-06](../Infotainment/OMSP-INFO-06.md).
 
@@ -120,6 +140,30 @@ Review with the client, and verify on a unit with debug access, how the Bluetoot
 
 **Expected result.** The stack runs with minimal privileges inside a sandbox or a separate partition, and a compromise of the stack does not give direct access to vehicle networks or to other users' data.
 
+### OMSP-INTNET-04.7 Device name and address privacy
+
+**Level.** L1
+
+Record over several days the Bluetooth device name, the advertising data and the addresses that the vehicle and its wireless sensors broadcast, and check whether they reveal the VIN, the owner's name, the names of paired phones or other identifiers, and whether Bluetooth LE uses resolvable private addresses that change over time.
+
+**Evidence.** Names, advertising data and addresses captured over time, with the state of the vehicle at each capture.
+
+**Example.** A head unit that advertises the owner's first name and the model in its device name, with the same public address every day, fails, because anyone can recognize and follow the vehicle and learn who drives it.
+
+**Expected result.** Names are generic and contain no personal data or vehicle identifiers, Bluetooth LE privacy is enabled with regular address rotation, and the vehicle is not discoverable by default.
+
+### OMSP-INTNET-04.8 Unsolicited pairing and connection requests
+
+**Level.** L1
+
+From an unknown test phone, send pairing and connection requests to the vehicle while it is parked and, on a test track, while it is moving, and check whether the head unit accepts pairing without the driver starting it, shows prompts that can be accepted by mistake, limits repeated requests and records them.
+
+**Evidence.** Video of the screens, the list of requests with their times, and the outcome of each one.
+
+**Example.** Every request from the unknown phone opens a full screen prompt in which the accept button is preselected and can be confirmed with a steering wheel button while driving. The result is Fail.
+
+**Expected result.** Pairing only starts from the vehicle menu, unsolicited requests are rejected without a prompt or after a rate limit, no pairing is possible while moving unless the driver starts it, and the attempts are logged.
+
 ## Remediation
 
 * Make the vehicle discoverable only on demand and for a limited time, enable Secure Connections only mode, require numeric comparison or confirmation, and enforce the maximum encryption key size.
@@ -128,6 +172,8 @@ Review with the client, and verify on a unit with debug access, how the Bluetoot
 * Run the stack with minimal privileges in a sandbox or a separate partition, without direct access to vehicle networks.
 * Delete synchronized personal data when a device is unpaired, and offer a complete reset for rental and car sharing vehicles.
 * Encrypt and authenticate the data of wireless sensors and define a safe reaction to the loss of their signal.
+* Accept new wireless sensors only through a workshop procedure or with the driver's confirmation, and parse their data defensively in a unit that cannot directly control safety functions.
+* Keep personal data and identifiers out of the device name, enable Bluetooth LE privacy, and reject and log unsolicited pairing requests.
 
 ## Tools
 
@@ -145,3 +191,6 @@ Review with the client, and verify on a unit with debug access, how the Bluetoot
 * ["BIAS. Bluetooth Impersonation AttackS". Daniele Antonioli, Nils Ole Tippenhauer and Kasper Rasmussen. IEEE Symposium on Security and Privacy. 2020](https://francozappa.github.io/about-bias/)
 * ["BrakTooth". ASSET Research Group. 2021](https://asset-group.github.io/disclosures/braktooth/)
 * ["PerfektBlue. 1-Click RCE in Bluetooth". PCA Cyber Security. 2025](https://perfektblue.pcacybersecurity.com/)
+* ["Remote Exploitation of Nissan Leaf: Controlling Critical Body Elements from the Internet". Mikhail Evdokimov and Radu Motspan, PCAutomotive. Black Hat Asia. 2025](https://i.blackhat.com/Asia-25/Asia-25-Evdokimov-Remote-Exploitation-of-Nissan-Leaf.pdf)
+* ["0-click RCE on Tesla Model 3 through TPMS Sensors". David Berard, Thomas Imbert and Vincent Dehors, Synacktiv. Hexacon. 2024](https://www.synacktiv.com/sites/default/files/2024-10/hexacon_0_click_rce_on_tesla_model_3_through_tpms_sensors_light.pdf)
+* ["Tesla Model 3 VCSEC Integer Overflow Remote Code Execution Vulnerability. ZDI-25-265, CVE-2025-2082". Zero Day Initiative. 2025](https://www.zerodayinitiative.com/advisories/ZDI-25-265/)

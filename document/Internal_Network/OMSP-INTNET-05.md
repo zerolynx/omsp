@@ -43,6 +43,14 @@ A compromised switch or gateway gives an attacker a man in the middle position a
 * Connection of a rogue device to a free port or in place of a legitimate device.
 * Denial of service through misconfiguration, network loops or flooding of the backbone, which can stop control functions.
 * Movement from passenger networks (Wi-Fi, passenger information) to train control networks through shared switches.
+* Forged commands on links between the vehicles of a train, such as radio links that carry brake commands, when they are only protected by checksums.
+* Changes to network devices that go unnoticed because their events are not logged or collected.
+
+## Case Studies
+
+* **Gateway firmware signature bypass (2023).** At Pwn2Own Vancouver 2023, researchers attacked the gateway of a Tesla Model 3 with a time of check to time of use flaw. The advisory explains that improper error handling during the firmware update process let an attacker who already controlled the infotainment system run code on the gateway, and that the flaw was fixed in firmware 2023.12. Test case [OMSP-INTNET-05.5](#omsp-intnet-055-firmware-and-secure-update) checks that a gateway only installs verified images, including when the update process fails halfway.
+* **Web management flaws in railway Ethernet routers (2023).** Moxa published an advisory for its ToughNet TN-5900 routers, designed for rolling stock backbone networks, and its TN-4900 series, with several web server vulnerabilities caused by insufficient input validation, including weak protection of the authentication against brute force. Exploitation could lead to denial of service, code execution and privilege escalation, and fixed firmware versions were released. Test cases [OMSP-INTNET-05.1](#omsp-intnet-051-management-interfaces) and [OMSP-INTNET-05.5](#omsp-intnet-055-firmware-and-secure-update) would detect the exposed interface and the outdated firmware.
+* **Unauthenticated end of train radio link (2025).** CISA warned that the remote linking protocol between the head of train and end of train devices, deployed in the United States by several manufacturers, only relies on a BCH checksum, so packets can be created with a software defined radio and brake commands sent to the end of train device. The impact ranges from a sudden stop of the train to brake failure, and the Association of American Railroads is pursuing replacement equipment and protocols. Test case [OMSP-INTNET-05.7](#omsp-intnet-057-links-between-the-vehicles-of-a-train) checks that links between the vehicles of a train authenticate their peers and commands.
 
 ## Test Objectives
 
@@ -51,6 +59,7 @@ A compromised switch or gateway gives an attacker a man in the middle position a
 * Determine whether unused ports are disabled and only legitimate devices can connect to the network.
 * Determine whether segments of different criticality are separated and filtered.
 * Determine whether the network resists loops and traffic storms.
+* Determine whether links between the vehicles of a train are authenticated, and whether network devices log security relevant events.
 
 ## Before You Start
 
@@ -68,6 +77,8 @@ A compromised switch or gateway gives an attacker a man in the middle position a
 Identify the management interfaces of each device (SSH, Telnet, HTTP, SNMP, serial console, switch management over SPI or MDIO in automotive units) and check their authentication, the protocols and versions used, and the networks from which they can be reached.
 
 **Evidence.** List of management interfaces per device, with protocol, version, authentication method and reachable networks.
+
+**Example.** A consist switch that offers HTTP management on every VLAN, including the passenger information VLAN, with the default account of the vendor enabled and no limit on failed logins, fails. The same switch offering only HTTPS and SSH on the management VLAN, with accounts unique to the fleet and a lockout after failed attempts, passes.
 
 **Expected result.** Management requires unique strong credentials, uses encrypted protocols (SSH, HTTPS, SNMPv3), and is only reachable from a dedicated management network or not at all. Automotive units do not expose switch management in production.
 
@@ -89,6 +100,8 @@ Connect an unknown device to a free port, or in place of a disconnected device, 
 
 **Evidence.** Addresses, VLANs and services the test device could reach from each port.
 
+**Example.** A laptop connected to a free port of a consist switch receives an address in the train control VLAN by DHCP and can open a connection to the vehicle control unit. The result is Fail.
+
 **Expected result.** Only authorized devices are admitted, for example with static port configuration, IEEE 802.1X authentication or MACsec.
 
 ### OMSP-INTNET-05.4 Segmentation
@@ -109,7 +122,9 @@ Identify the firmware version of each network device, compare it with known vuln
 
 **Evidence.** Firmware versions, the list of applicable vulnerabilities and the result of installing a modified or unsigned image on a test device.
 
-**Expected result.** Firmware is up to date, unsigned or modified images are rejected, and configuration files cannot be replaced without authentication.
+**Example.** A table with the columns device, installed firmware, latest firmware, applicable vulnerabilities, signed images and result with a modified image. A gateway that rejects an unsigned image but ends up running a modified one when an error interrupts the update is a finding.
+
+**Expected result.** Firmware is up to date, unsigned or modified images are rejected, also when the update process fails or is interrupted, and configuration files cannot be replaced without authentication.
 
 ### OMSP-INTNET-05.6 Loop and storm protection
 
@@ -121,6 +136,36 @@ On a bench or a train out of service, check whether the switches limit broadcast
 
 **Expected result.** Storm control, loop protection and traffic priorities keep control traffic within its timing requirements, and the event is logged.
 
+### OMSP-INTNET-05.7 Links between the vehicles of a train
+
+**Level.** L2
+
+Identify the communication links between the vehicles or consists of the train and with the devices at its ends, such as the Ethernet train backbone and its inauguration, wireless links between consists and radio links between the head and the end of the train. Check whether the nodes authenticate each other and the commands they exchange, and, on a bench or a train out of service, whether an unknown node can take part in the inauguration or send commands.
+
+**Evidence.** List of links with protocol, authentication and integrity protection and the commands they carry, and the result of the unknown node test.
+
+**Example.** A table with the columns link, protocol, protection, commands carried and result. A radio link between the head and the end of the train that carries brake commands and is only protected by a checksum is recorded as a finding, even if the checksum was designed for transmission errors and not for security.
+
+**Expected result.** Links that carry control or brake commands authenticate their peers and messages with cryptographic keys, unknown nodes cannot join the inauguration or send commands, and anomalies are reported to the driver and logged.
+
+### OMSP-INTNET-05.8 Event logging of network devices
+
+**Level.** L2
+
+Check whether switches, routers and gateways log logins, configuration changes, firmware updates, link changes, new MAC addresses, and storm and loop events, whether their clocks are synchronized, and whether the logs are sent to a central collector of the vehicle or the operator and protected against modification.
+
+**Evidence.** Log configuration of each device and the entries generated by the tests of this control.
+
+**Example.** A sanitized extract of the log of a consist switch during the tests. The test passes when every event of the test appears with the right time and also reaches the central collector.
+
+```text
+2026-05-20T08:14:03Z ecn-sw-car2 auth login_failed user=admin src=10.20.0.15 via=https
+2026-05-20T08:16:40Z ecn-sw-car2 port link_up port=7 vlan=30 new_mac=02:00:5e:10:00:01
+2026-05-20T08:17:12Z ecn-sw-car2 storm broadcast_limit_exceeded port=7 action=drop
+```
+
+**Expected result.** Security relevant events of every network device are logged with synchronized time, sent to a central collector and protected against modification, in line with the audit requirements of IEC 62443-3-3.
+
 ## Remediation
 
 * Disable management interfaces or restrict them to a management network, with unique credentials and encrypted protocols.
@@ -128,6 +173,9 @@ On a bench or a train out of service, check whether the switches limit broadcast
 * Segment networks by criticality and filter traffic between segments with an allow list.
 * Keep firmware updated and accept only signed firmware and authenticated configuration changes.
 * Configure storm control, loop protection and traffic priorities so that control traffic is not affected by other segments.
+* Verify firmware images before and after every step of the update process, so that an interrupted or failed update never leaves an unverified image active.
+* Authenticate the nodes and the messages of links between the vehicles of a train, and replace checksums with cryptographic protection on links that carry commands.
+* Log security relevant events of network devices with synchronized time and send them to a central collector.
 
 ## Tools
 
@@ -144,5 +192,9 @@ On a bench or a train out of service, check whether the switches limit broadcast
 * "IEC 62443-3-3 Industrial communication networks. Network and system security. Part 3-3, System security requirements and security levels". IEC.
 * ["Railway Cybersecurity". ENISA. 2020](https://www.enisa.europa.eu/publications/railway-cybersecurity)
 * ["Guide to Operational Technology (OT) Security". NIST SP 800-82 Rev. 3. NIST. 2023](https://csrc.nist.gov/pubs/sp/800/82/r3/final)
+* ["Pwn2Own Vancouver 2023. Day One Results". Zero Day Initiative. 2023](https://www.zerodayinitiative.com/blog/2023/3/22/pwn2own-vancouver-2023-day-one-results)
+* ["Tesla Model 3 Gateway Firmware Signature Validation Bypass Vulnerability. ZDI-23-972, CVE-2023-32156". Zero Day Initiative. 2023](https://www.zerodayinitiative.com/advisories/ZDI-23-972/)
+* ["TN-5900 and TN-4900 Series Web Server Multiple Vulnerabilities. MPSA-230402". Moxa. 2023](https://www.moxa.com/en/support/product-support/security-advisory/mpsa-230402-tn-5900-and-tn-4900-series-web-server-multiple-vulnerabilities)
+* ["End-of-Train and Head-of-Train Remote Linking Protocol. ICSA-25-191-10". CISA. 2025](https://www.cisa.gov/news-events/ics-advisories/icsa-25-191-10)
 * ["IEEE 802.1X-2020 Port-Based Network Access Control". IEEE](https://standards.ieee.org/ieee/802.1X/7345/)
 * ["IEEE 802.1AE-2018 MAC Security (MACsec)". IEEE](https://standards.ieee.org/ieee/802.1AE/7154/)
