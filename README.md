@@ -4,7 +4,10 @@
 [![Contributions Welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat)](https://github.com/zerolynx/omsp/issues)
 
 
-![OMSP logo](./images/omsp.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./images/omsp-dark.png">
+  <img alt="OMSP logo" src="./images/omsp.png">
+</picture>
 
 ## Abstract
 
